@@ -238,7 +238,7 @@ function showEnd() {
 function sizePicture() {
   if (phase !== 'end') return;
   const c = $('picture'), W = innerWidth, H = innerHeight, port = H > W, ar = c.width / c.height;
-  const maxW = port ? Math.min(W - 70, 520) : Math.min(640, W * (H < 480 ? 0.47 : 0.52)), maxH = port ? H * (H < 700 ? 0.3 : 0.44) : H * 0.72;
+  const maxW = port ? Math.min(W - 70, 520) : Math.min(640, W * (H < 480 ? 0.47 : 0.52)), maxH = port ? H * (H < 700 ? 0.3 : 0.39) : H * 0.72;
   const w = Math.min(maxW, maxH * ar);
   c.style.width = w + 'px'; c.style.height = w / ar + 'px'; c.style.boxSizing = 'content-box';
 }
