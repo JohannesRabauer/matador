@@ -41,6 +41,10 @@ function dodge(s, p, th, margin) {
   return { mode: 'to', x: best.x, y: best.y };
 }
 
+const toGift = (s, p) => {
+  const g = [...s.gifts].sort((a, b) => hyp(a.x - p.x, a.y - p.y) - hyp(b.x - p.x, b.y - p.y))[0];
+  return g && { mode: 'to', x: g.x, y: g.y };
+};
 const toBucket = (s) => s.bucket && { mode: 'to', x: s.bucket.x, y: s.bucket.y };
 
 /** Sees lanes late, flees far, forgets things now and then. */
@@ -68,6 +72,7 @@ export function middling(rand) {
     blind -= 1 / 60;
     const th = blind > 0 ? [] : threats(s, p, 0.24, 20);
     if (th.length) return dodge(s, p, th, 24);
+    if (toGift(s, p)) return toGift(s, p);
     if (p.red < 25 && toBucket(s)) return toBucket(s);
     return { mode: 'to', x: p.x + (s.w / 2 - p.x) * 0.1, y: p.y + (s.h / 2 - p.y) * 0.1 };
   };
@@ -82,6 +87,7 @@ export function planner(rand) {
     blind -= 1 / 60;
     const th = blind > 0 ? [] : threats(s, p, 0.16, 14);
     if (th.length) return dodge(s, p, th, th.length > 1 ? 18 : 10);
+    if (toGift(s, p)) return toGift(s, p);
     if (p.red < 40 && toBucket(s)) return toBucket(s);
     const aimer = s.bulls.filter((b) => b.state === 'aim' && b.target && b.target.type === 'p' && b.target.id === i)
       .sort((a, b) => b.st - a.st)[0] || s.bulls.filter((b) => b.state === 'roam').sort((a, b) => a.cool - b.cool)[0];

@@ -1,4 +1,29 @@
-# Playtest, 24 December 2026
+# Playtests, 24 December 2026
+
+## Third round: one series
+
+Played in headless Chrome with real mouse, key and touch input: solo, duel and together, in German and English, at 360x640, 390x844, 844x390, 768x1024, 1024x768 and 1440x900, partly with reduced motion. No human has played it yet.
+
+| Found | Changed |
+|---|---|
+| Doing nothing got you hit after about 5 s, while the first hint was still up | The first bull aims but waits until you have taken a few steps, 11 s at most. First hit when idle: about 20 s |
+| Dodging wide survived as long as playing boldly | A close pass baffles the bull, a wide one brings him straight back, and a bored crowd lets more bulls charge at once |
+| Late runs were a tangle on small phones | Six bulls at most, and two to four of them may take aim at a time unless the crowd is bored |
+| The arena was small on a desktop, the crowd a pattern | The arena takes the shape of the window with the same area. Everybody in the stands has a face, follows you, cheers in a wave or sulks |
+| Runs played out alike | Presents: two land, you take one |
+| Little reason to come back tomorrow, and nothing for two | Daily run with six day rules; goals for two that unlock these rules for your own games |
+
+| Bots, medians | Second round | Now |
+|---|---|---|
+| Beginner: survives, points | 56 s, 916 | 56 s, 947 |
+| Planner: survives, points | 79 s, 6,133 | 110 s, 10,280 |
+| Always dodging wide | 81 s, 1,487 | 88 s, 1,303 |
+
+The bots fare the same in every arena shape from tall phone to wide screen. In the browser they die sooner, because the test rig asks them only every second step; the same handicap halves their time in the simulation too.
+
+Still weak: nobody has tested fun, thumbs or sound. The four presents are balanced only roughly. The duel says little about what a present does beyond its name and picture.
+
+# Second round
 
 How it was played: full runs at normal speed in headless Chrome with real mouse, key and multi-touch input, steered by bots of different skill (solo in German and English, duel over the full 90 seconds, co-op, 360x640, 390x844, 844x390, 1440x900, and once with reduced motion). Part of one run was played move by move on decisions of my own, replaying a fixed seed. No human has played it yet.
 

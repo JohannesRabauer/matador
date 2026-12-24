@@ -92,6 +92,7 @@ export const sfx = {
   rose() { if (ready()) [0, 7, 12, 16].forEach((n, i) => tone({ vol: 0.15, len: 0.25, type: 'triangle', from: 523 * 2 ** (n / 12), at: i * 0.07 })); },
   goal() { if (ready()) [0, 5, 9, 12].forEach((n, i) => pluck(440 * 2 ** (n / 12), 0.15 + i * 0.09, 0.2)); },
   gate() { if (ready()) { tone({ vol: 0.2, len: 0.45, type: 'sawtooth', from: 130, to: 98 }); hiss({ vol: 0.12, len: 0.4, from: 260, to: 180, q: 4 }); } },
+  bell() { if (ready()) for (let i = 0; i < 4; i++) { tone({ vol: 0.12, len: 0.3, type: 'square', from: 540 + (i % 2) * 60, at: i * 0.13 }); tone({ vol: 0.07, len: 0.25, type: 'triangle', from: 1450, at: i * 0.13 }); } },
   click() { if (ready()) tone({ vol: 0.1, len: 0.05, type: 'triangle', from: 620, to: 420 }); },
   end() { if (ready()) { crowd(0.3, 1.5); [0, 1, 3, 4].forEach((n, i) => pluck(329.6 / 2 ** (n / 12), 0.12 * i, 0.22)); } },
 };

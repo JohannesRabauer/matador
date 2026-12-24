@@ -1,5 +1,5 @@
-// Drawing building blocks shared by the live arena, the painting and the poster.
-export const INK = '#2a1c2b', PAPER = '#f7ecd2', RED = '#d3202f', DARKRED = '#9c1220', GOLD = '#eeb33c';
+// Drawing building blocks shared by the live arena, the painting and the cards.
+export const INK = '#2b1b33', PAPER = '#f7ecd2', RED = '#d3202f', DARKRED = '#9c1220', GOLD = '#eeb33c';
 export const PIGMENT = ['#1d7c7a', '#e39a1f', '#2e5aa0', '#e07f98', '#74873a', '#6d4580'];
 export const HIDE = ['#c9d3d2', '#e6d3b1', '#aebccb', '#eadbd6', '#cdcbb0', '#c5b9cc'];
 export const SUIT = ['#1d7c7a', '#6d4580'];
@@ -16,9 +16,9 @@ export function rng(a) {
 
 /** A paint splat around 0,0 with radius 1: lobes, plus loose drops outside. */
 export function splatPath(seed, drops = 5) {
-  const r = rng(Math.floor(seed * 1e9) + 7), p = new Path2D(), n = 13, pts = [];
+  const r = rng(Math.floor(seed * 1e9) + 7), p = new Path2D(), n = 14, pts = [];
   for (let i = 0; i < n; i++) {
-    const a = ((i + r() * 0.7) / n) * TAU, k = 0.68 + r() * r() * 0.85;
+    const a = ((i + r() * 0.7) / n) * TAU, k = i % 2 ? 0.6 + r() * 0.2 : 0.95 + r() * 0.5;
     pts.push([Math.cos(a) * k, Math.sin(a) * k]);
   }
   const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
@@ -63,14 +63,14 @@ export function drawBull(c, { r, red = 0, pigment = 0, gait = 0, state = 'roam',
   body.bezierCurveTo(0.2, -0.98, 0.75, -0.75, 0.75, 0);
   c.fillStyle = HIDE[pigment]; c.fill(body);
   c.save(); c.clip(body);
-  c.fillStyle = 'rgba(42,28,43,.13)'; ell(c, -0.4, 0.75, 1.5, 0.4); c.fill();
+  c.fillStyle = 'rgba(43,27,51,.13)'; ell(c, -0.4, 0.75, 1.5, 0.4); c.fill();
   if (kind === 'rubber') {
     // A swimming ring round the belly
     for (let i = 0; i < 9; i++) { c.fillStyle = i % 2 ? '#fff8e6' : '#e07f98'; c.fillRect(-0.95, -1 + i * 0.222, 0.62, 0.23); }
     c.lineWidth = lw * 0.8; c.beginPath(); c.moveTo(-0.95, -1); c.lineTo(-0.95, 1); c.moveTo(-0.33, -1); c.lineTo(-0.33, 1); c.stroke(); c.lineWidth = lw;
   }
   if (kind === 'sleeper') { c.fillStyle = 'rgba(46,90,160,.5)'; for (const [x, y] of [[-1.2, -0.3], [-0.8, 0.4], [-0.3, -0.45], [0.1, 0.3], [-1.3, 0.35], [-0.35, 0]]) { ell(c, x, y, 0.13, 0.13); c.fill(); } }
-  if (kind === 'tank') { c.fillStyle = 'rgba(42,28,43,.22)'; c.fillRect(-0.95, -1, 0.3, 2); c.fillRect(-0.4, -1, 0.3, 2); }
+  if (kind === 'tank') { c.fillStyle = 'rgba(43,27,51,.22)'; c.fillRect(-0.95, -1, 0.3, 2); c.fillRect(-0.4, -1, 0.3, 2); }
   if (red > 0.5) {
     const k = red / 100 * BLOTS.length;
     BLOTS.forEach(([x, y, q], i) => {
@@ -131,7 +131,7 @@ export function drawBull(c, { r, red = 0, pigment = 0, gait = 0, state = 'roam',
 /** The matador from above. Suits differ in colour, hat and pattern. */
 export function drawMatador(c, { who = 0, red = 0, face = 0, gait = 0, speed = 0, t = 0, spin = 0, lift = 0, outfit = 'classic' }) {
   c.save();
-  if (lift) { c.fillStyle = 'rgba(42,28,43,.25)'; ell(c, 0, 0, 16, 11); c.fill(); c.translate(0, -lift * 60); const k = 1 + lift * 0.5; c.scale(k, k); }
+  if (lift) { c.fillStyle = 'rgba(43,27,51,.25)'; ell(c, 0, 0, 16, 11); c.fill(); c.translate(0, -lift * 60); const k = 1 + lift * 0.5; c.scale(k, k); }
   c.rotate(face + spin);
   c.lineWidth = 2.6; c.strokeStyle = INK; c.lineJoin = c.lineCap = 'round';
   // Cape trailing behind; it shows the paint first.
@@ -186,9 +186,56 @@ export const LINE_BULL = new Path2D('M4 92C-4 66 2 42 18 34 50 20 78 32 104 20 1
 
 export function drawBucket(c, t = 0, full = true) {
   c.lineWidth = 3; c.strokeStyle = INK; c.lineCap = 'round';
-  c.fillStyle = 'rgba(42,28,43,.18)'; ell(c, 4, 6, 25, 23); c.fill();
+  c.fillStyle = 'rgba(43,27,51,.18)'; ell(c, 4, 6, 25, 23); c.fill();
   c.fillStyle = '#a9b8bd'; ell(c, 0, 0, 23, 22); c.fill(); c.stroke();
   c.fillStyle = full ? RED : INK; ell(c, 0, 0, 17.5, 16.5); c.fill(); c.lineWidth = 2; c.stroke();
   c.fillStyle = 'rgba(255,255,255,.65)'; ell(c, -6, -7 + Math.sin(t * 3), 6, 2.4, -0.5); c.fill();
   c.lineWidth = 3.4; c.beginPath(); c.arc(0, 0, 25, 0.3, Math.PI - 0.3); c.stroke();
+}
+
+/** What the crowd throws in: one drawing each, about 44 wide. */
+export function drawGift(c, kind, t = 0) {
+  c.lineJoin = c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = 3;
+  if (kind === 'bell') {
+    c.fillStyle = '#b3702f'; c.beginPath(); c.roundRect(-6, -21, 12, 9, 3); c.fill(); c.stroke();
+    c.fillStyle = GOLD; c.beginPath(); c.moveTo(-9, -13); c.lineTo(9, -13); c.lineTo(16, 13); c.lineTo(-16, 13); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = PAPER; ell(c, -6, -1, 2.2, 7, 0.2); c.fill(); c.fillStyle = INK; ell(c, Math.sin(t * 5) * 3, 17, 4.5, 4); c.fill();
+  } else if (kind === 'brush') {
+    c.save(); c.rotate(0.7); c.fillStyle = '#d9992a'; c.beginPath(); c.roundRect(-4, -24, 8, 24, 4); c.fill(); c.stroke();
+    c.fillStyle = '#a9b8bd'; c.fillRect(-9, -2, 18, 8); c.strokeRect(-9, -2, 18, 8);
+    c.fillStyle = RED; c.beginPath(); c.moveTo(-9, 6); c.quadraticCurveTo(-13, 17, 1, 25); c.quadraticCurveTo(13, 16, 9, 6); c.closePath(); c.fill(); c.stroke(); c.restore();
+  } else if (kind === 'cushion') {
+    c.fillStyle = '#2e5aa0'; c.beginPath(); c.moveTo(-20, -14); c.quadraticCurveTo(0, -9, 20, -14); c.quadraticCurveTo(15, 0, 20, 14); c.quadraticCurveTo(0, 9, -20, 14); c.quadraticCurveTo(-15, 0, -20, -14); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = GOLD; for (const [x, y] of [[-20, -14], [20, -14], [20, 14], [-20, 14], [0, 0]]) { ell(c, x, y, 4, 4); c.fill(); c.stroke(); }
+  } else {
+    // A straw dummy with a red cape and a sewn-on smile
+    c.fillStyle = RED; c.beginPath(); c.moveTo(-8, -6); c.quadraticCurveTo(-22, 4, -19 + Math.sin(t * 6) * 2, 21); c.quadraticCurveTo(0, 14, 19 + Math.sin(t * 6 + 1) * 2, 21); c.quadraticCurveTo(22, 4, 8, -6); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = GOLD; ell(c, 0, -10, 11, 11); c.fill(); c.stroke();
+    c.lineWidth = 2; c.beginPath(); for (const x of [-4, 4]) { c.moveTo(x - 2, -14); c.lineTo(x + 2, -10); c.moveTo(x + 2, -14); c.lineTo(x - 2, -10); } c.moveTo(-5, -5); c.quadraticCurveTo(0, -2, 5, -5); c.stroke();
+    c.fillStyle = INK; c.beginPath(); c.roundRect(-13, -22, 26, 5, 2); c.fill(); c.fillRect(-7, -28, 14, 8);
+  }
+}
+
+/** Marks of the two players, the same in all games of the series. */
+export function drawMark(c, who, r = 9) {
+  c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = INK; c.fillStyle = who ? '#1f6f96' : '#c8324f'; c.beginPath();
+  if (who) { c.moveTo(0, -r * 1.25); c.lineTo(r * 1.25, 0); c.lineTo(0, r * 1.25); c.lineTo(-r * 1.25, 0); c.closePath(); } else c.arc(0, 0, r, 0, TAU);
+  c.fill(); c.stroke();
+}
+
+const SKIN = ['#f0c39a', '#d99f72', '#a86f4a', '#f5d3b3'], SHIRT = ['#b9543a', '#d08a35', '#6f8f7d', '#a5656f', '#5f7f8c', '#dbb25a'], HAIR = ['#4a2f2a', '#2b1b33', '#8a5230', '#c9b79a'];
+/** Somebody in the stands, seen from the front. mood: 0 bored, 1 watching, 2 cheering. */
+export function drawFan(c, look, mood) {
+  const skin = SKIN[look % 4], hair = HAIR[(look * 7 + 1) % 4];
+  c.lineWidth = 0.13; c.strokeStyle = INK; c.lineJoin = c.lineCap = 'round';
+  const arm = (path) => { c.lineWidth = 0.42; c.strokeStyle = INK; c.stroke(path); c.lineWidth = 0.2; c.strokeStyle = skin; c.stroke(path); c.lineWidth = 0.13; c.strokeStyle = INK; };
+  c.fillStyle = SHIRT[look % 6]; c.beginPath(); c.moveTo(-0.85, 1.35); c.quadraticCurveTo(-0.85, 0.42, 0, 0.42); c.quadraticCurveTo(0.85, 0.42, 0.85, 1.35); c.closePath(); c.fill(); c.stroke();
+  if (mood === 2) arm(new Path2D('M-.68 .8L-.98 -.5M.68 .8L.98 -.5'));
+  if (mood === 0) arm(new Path2D('M-.6 1.05L.05 .72'));
+  c.fillStyle = skin; ell(c, 0, mood === 0 ? 0.06 : 0, 0.58, 0.58); c.fill(); c.stroke();
+  const y = mood === 0 ? 0.06 : 0;
+  if (look % 3 === 0) { c.fillStyle = '#f3d27a'; ell(c, 0, y - 0.34, 0.86, 0.2); c.fill(); c.stroke(); c.beginPath(); c.moveTo(-0.44, y - 0.4); c.quadraticCurveTo(-0.4, y - 0.95, 0, y - 0.95); c.quadraticCurveTo(0.4, y - 0.95, 0.44, y - 0.4); c.closePath(); c.fill(); c.stroke(); }
+  else { c.fillStyle = hair; c.beginPath(); c.arc(0, y, 0.6, Math.PI * 1.04, -Math.PI * 0.04); c.quadraticCurveTo(0, y - 0.38, -0.6, y - 0.06); c.closePath(); c.fill(); c.stroke(); if (look % 3 === 1) { ell(c, 0, y - 0.72, 0.22, 0.2); c.fill(); c.stroke(); } }
+  c.lineWidth = 0.1; c.beginPath();
+  if (mood === 2) { c.fillStyle = '#7a1f2e'; c.moveTo(-0.24, 0.2); c.lineTo(0.24, 0.2); c.quadraticCurveTo(0, 0.6, -0.24, 0.2); c.fill(); c.stroke(); } else if (mood === 0) { c.arc(0, y + 0.42, 0.17, Math.PI + 0.4, -0.4); c.stroke(); } else { c.arc(0, 0.17, 0.17, 0.4, Math.PI - 0.4); c.stroke(); }
 }

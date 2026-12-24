@@ -11,13 +11,17 @@ Play it: https://johannesrabauer.github.io/matador/
 - The ring around everyone shows how much paint they wear. The four brackets mark the reddest one.
 - Below the notch on the ring, bulls ignore you, but you earn nothing. Fetch paint from the bucket.
 - The bar at the top is the **mood of the crowd**. Close passes and planned crashes fill it. A full bar starts a **fiesta**: fresh paint, double points, and a rose worth a life. Dawdling and wide dodges empty it. Then tomatoes fly (they are red), more gates open and the bulls grow impatient.
+- A bull you dodged closely is baffled for a moment. One that missed you by a mile turns straight round.
+- Now and then the crowd throws in **two presents, and you can take one**: a dummy that every bull charges, a cowbell that puts two bulls to sleep, a big brush that doubles your paint, or a cushion that softens the next hit.
 - A new kind of bull arrives every 18 seconds: the quick **calf**, the **rubber bull** that bounces off a wall once, the **heavyweight** that ploughs on through a crash, the **bull with glasses** that finds you even when you are clean, and the **leaky bull** that spills paint along his lane. A **sleepyhead** just naps and is the perfect thing to crash into.
 - Wet paint is slippery and makes whoever crosses it redder.
 
 **Duel:** 90 seconds. Whoever painted the crashing bulls scores; a hit gives the rival 150 points. Brush past your rival to smear paint on them.
 **Together:** one score, five shared lives, and bulls painted by both of you are worth more.
 
-**The studio:** 20 commissions, three open at a time, each teaching one trick. Finished ones unlock four outfits that change how you play, each with its own best score. Your nine best paintings hang on the wall.
+**Daily run:** the same arena for everybody, with a rule of the day: siesta, rubber day, rainy day, calves' day out, festival or big boys.
+
+**Goals:** 24 for one player, three open at a time, each teaching one trick. They unlock four outfits that change how you play, each with its own best score. Another 8 for two players unlock the day rules for your own games. Your nine best paintings hang on the wall.
 
 | | One player | Two players |
 |---|---|---|
@@ -37,7 +41,7 @@ npm test       # rules, balance and translations
 npm run tune   # table of how bots of different skill fare
 ```
 
-`public/` is what gets published. `public/js/rules.js` holds all rules without DOM access, with a seeded generator and a fixed 60 Hz step. `public/js/goals.js` holds the commissions and unlocks, `public/js/i18n.js` every text. Findings from playing are in `PLAYTEST.md`. `?seed=5` in the address repeats an arena. On localhost, `(await import('/bots/browser.js')).drive('planner')` in the console lets a bot play the real page.
+`public/` is what gets published. `public/js/rules.js` holds all rules without DOM access, with a seeded generator and a fixed 60 Hz step. `public/js/goals.js` holds the goals, unlocks and the daily run, `public/js/i18n.js` every text. `public/series.css` and `public/js/series.js` are shared by all ten paper games and stay unchanged, see `STYLE.md`. Findings from playing are in `PLAYTEST.md`. `?seed=5` in the address repeats an arena. On localhost, `(await import('/bots/browser.js')).drive('planner')` in the console lets a bot play the real page.
 
 A push to `main` runs the tests and then publishes to GitHub Pages.
 
@@ -53,7 +57,9 @@ Ein Slapstick-Ausweichspiel für eine oder zwei Personen an einem Gerät. **Rot 
 - Mit wenig Farbe übersehen dich die Stiere, aber du verdienst nichts. Hol dir neue am Eimer.
 - Der Balken oben zeigt die **Stimmung**. Knappe Pässe und geplantes Krachen füllen ihn. Ist er voll, gibt es eine **Fiesta**: frische Farbe, doppelte Punkte und eine Rose, die ein Leben bringt. Trödeln und weites Ausweichen leeren ihn. Dann fliegen Tomaten, und es kommen mehr Stiere.
 - Alle 18 Sekunden kommt eine neue Art Stier, jede mit ihrer eigenen Macke.
-- Im **Atelier** warten 20 Aufträge, vier Kostüme, die das Spiel verändern, und deine neun besten Gemälde.
+- Ab und zu wirft das Publikum **zwei Geschenke** in die Arena, und du kannst nur eins nehmen: Attrappe, Kuhglocke, dicker Pinsel oder Kissen.
+- In der **Tagesrunde** gilt jeden Tag eine andere Regel.
+- Unter **Ziele** warten 24 Ziele, vier Kostüme, die das Spiel verändern, 8 Ziele zu zweit und deine neun besten Bilder.
 
 **Steuerung:** Finger ziehen, Maus, WASD oder Pfeiltasten. Zu zweit: WASD und Pfeiltasten, oder jede Person zieht in ihrer Hälfte des Bildschirms. Esc oder P pausiert, R startet neu, M schaltet den Ton um.
 

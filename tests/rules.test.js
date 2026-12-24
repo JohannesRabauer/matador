@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, step, reddest, laneOf, difficulty, pot, C, CAST, DT, KINDS } from '../public/js/rules.js';
+import { createGame, arenaSize, step, reddest, laneOf, difficulty, pot, C, CAST, DT, KINDS } from '../public/js/rules.js';
 import { playBot } from '../bots/run.js';
 
 /** A quiet arena: no spawns, no bucket, bulls exactly where the test puts them. */
@@ -203,7 +203,7 @@ test('a planned crash sends both bulls off, an accident leaves them there', () =
 test('every run opens with a chance to lure a bull into a sleeper', () => {
   for (const portrait of [false, true]) for (let seed = 1; seed < 9; seed++) {
     const s = createGame({ seed, portrait }); let lock = null;
-    for (let i = 0; i < 60 * 8 && !lock; i++) { step(s); lock = s.events.find((e) => e.type === 'lock'); }
+    for (let i = 0; i < 60 * 8 && !lock; i++) { s.players[0].walked = 99; step(s); lock = s.events.find((e) => e.type === 'lock'); }
     step(s); const b = s.bulls.find((q) => q.id === lock.id), hit = s.bulls.find((q) => b.lane.hit && q.id === b.lane.hit.id);
     assert.equal(hit && hit.kind, 'sleeper', `seed ${seed}`); assert.ok(s.t < 5.5);
   }
@@ -278,4 +278,48 @@ test('nobody leaves the arena, numbers stay sane, in both orientations and all m
 test('it keeps getting harder', () => {
   const at = (t) => difficulty({ t, mode: 'solo' });
   for (const [a, b] of [[18, 90], [90, 144], [144, 306]]) { assert.ok(at(a).speed < at(b).speed); assert.ok(at(a).aim > at(b).aim); assert.ok(at(a).count <= at(b).count); }
+});
+
+test('the first bull waits while a newcomer is still reading, but not forever', () => {
+  for (let seed = 1; seed < 6; seed++) {
+    const s = createGame({ seed }); let hit = null;
+    while (hit == null && s.t < 40) { step(s); if (s.events.some((e) => e.type === 'hit')) hit = s.t; }
+    assert.ok(hit > C.patience && hit < 24, `hit at ${hit}`);
+  }
+});
+
+test('a wide dodge brings him straight back, a pass by a hair leaves him baffled', () => {
+  const wait = (gap) => { const s = arena(); place(s.players[0], 480, 320 + 46 + gap); const b = charge(s, 200, 320, { reach: 500 }); while (b.state !== 'roam') step(s); return b.cool; };
+  assert.ok(wait(90) * 4 < wait(5));
+});
+
+test('the arena keeps its area in every window', () => {
+  for (const a of [0.3, 0.56, 1, 1.5, 3]) { const { w, h } = arenaSize(a); assert.ok(Math.abs(w * h / (C.long * C.short) - 1) < 0.01 && w / h >= 0.57 && w / h <= 1.73); }
+  assert.equal(createGame().w, C.long); assert.equal(createGame({ portrait: true }).h, C.long);
+});
+
+test('of two presents you get one', () => {
+  const s = arena(); s.giftIn = 0; place(s.players[0], 480, 320); run(s, 0.05);
+  assert.equal(s.gifts.length, 2); assert.notEqual(s.gifts[0].kind, s.gifts[1].kind);
+  for (const g of s.gifts) assert.ok(Math.hypot(g.x - 480, g.y - 320) > 100);
+  place(s.players[0], s.gifts[0].x, s.gifts[0].y); const ev = run(s, 0.05);
+  assert.equal(ev.filter((e) => e.type === 'gift').length, 1); assert.equal(s.gifts.length, 0);
+});
+
+const present = (s, kind) => { place(s.players[0], 480, 320, s.players[0].red); s.gifts = [{ kind, x: 480, y: 320, left: 5 }]; run(s, 0.02); };
+test('every present does what it says', () => {
+  const c = arena(); present(c, 'cushion'); charge(c, 300, 320); assert.ok(run(c, 0.6).some((e) => e.type === 'cushion')); assert.equal(c.hearts, C.hearts);
+  const b = arena(); const far = bull(b, 800, 500); present(b, 'bell'); assert.equal(far.state, 'sleep'); run(b, C.nap + 0.2); assert.equal(far.state, 'roam');
+  const near = (kind) => { const s = arena(); if (kind) present(s, kind); place(s.players[0], 480, 320 + 46 + 30); charge(s, 200, 320); return run(s, 0.9).find((e) => e.type === 'near').amount; };
+  assert.ok(Math.abs(near('brush') - near() * 2) < 1);
+  const d = arena(); present(d, 'decoy'); place(d.players[0], 60, 600);
+  assert.equal(reddest(d, bull(d, 100, 100)).type, 'd'); assert.equal(reddest(d, bull(d, 100, 300, { kind: 'specs' })).type, 'p');
+  charge(d, 250, 320, { target: { type: 'd', id: 0 } }); bull(d, 700, 320, { state: 'dizzy', st: -100 });
+  const ev = run(d, 1.2); assert.ok(ev.some((e) => e.type === 'decoyHit')); assert.ok(ev.find((e) => e.type === 'crash').bait); assert.equal(d.decoy, null);
+});
+
+test('day rules change the herd and the paint, and an unknown one is harmless', () => {
+  const kinds = (motto) => { const s = createGame({ seed: 5, motto }), k = {}; while (s.t < 60) { s.hearts = 3; s.over = false; step(s); for (const e of s.events) if (e.type === 'enter') k[e.kind] = (k[e.kind] || 0) + 1; } return k; };
+  for (const [m, k] of [['rubber', 'rubber'], ['calves', 'calf'], ['giants', 'tank'], ['siesta', 'sleeper']]) { const c = kinds(m); assert.ok(c[k] >= Math.max(0, ...Object.entries(c).filter(([q]) => q !== k).map(([, v]) => v)), `${m} ${JSON.stringify(c)}`); }
+  const s = arena('solo', { motto: 'rain' }); run(s, 2); assert.ok(s.players[0].red < 98); assert.equal(createGame({ motto: 'x' }).motto, 'plain');
 });

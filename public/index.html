@@ -5,108 +5,112 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Matador</title>
 <meta name="description" content="">
-<meta name="theme-color" content="#eeb33c">
+<meta name="theme-color" content="#e8ab38">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="series.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body class="gs">
 <canvas id="stage" role="img"></canvas>
 
 <section id="hud" hidden>
-  <div class="panel" id="panelA"></div>
-  <div class="panel" id="panelB"></div>
+  <div class="plate" id="plateA"></div>
+  <div class="plate" id="plateB"></div>
+  <div id="btns"><button class="gs-btn icon" type="button" data-pause></button><button class="gs-btn icon" type="button" data-mute></button></div>
   <p id="hint" role="status" aria-live="polite"></p>
 </section>
 
 <main id="menu" class="screen">
-  <div class="poster">
-    <div class="art"><canvas id="poster" role="img"></canvas></div>
-    <div class="copy">
-      <h1 aria-label="Matador">
-        <svg viewBox="0 0 640 150" aria-hidden="true">
-          <g fill="none" stroke="#d3202f" stroke-width="21" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 104 27 22 57 74 90 18 101 106"/>
-            <path d="M126 107 160 20 190 105M138 77 183 74"/>
-            <path d="M196 27 274 20M236 25 233 106"/>
-            <path d="M282 107 315 19 347 106M294 78 340 74"/>
-            <path d="M377 24 374 104C452 108 456 20 377 24"/>
-            <path d="M499 21C456 24 457 107 501 106 548 104 546 19 499 21"/>
-            <path d="M571 107 573 23C634 14 634 70 575 67L622 106"/>
-          </g>
-          <g stroke="#d3202f" stroke-linecap="round">
-            <path d="M101 106V136" stroke-width="8"/><path d="M233 106V143" stroke-width="7"/><path d="M346 104V124" stroke-width="9"/><path d="M400 104V132" stroke-width="6"/><path d="M505 106V146" stroke-width="8"/><path d="M621 106V127" stroke-width="7"/>
-          </g>
-          <g stroke="#fff" stroke-opacity=".55" stroke-width="4" stroke-linecap="round" fill="none">
-            <path d="M31 30 54 69M158 30 146 62M206 24 246 20M312 30 301 62M384 30C400 28 412 32 420 40M478 36C468 48 466 60 468 70M580 28C594 25 604 28 609 35"/>
-          </g>
-        </svg>
-      </h1>
-      <p class="tagline" data-t="tagline"></p>
-      <div class="row"><button class="btn big" id="play" data-t="play"></button><button class="btn" id="studio" data-t="studio"></button></div>
-      <p class="best" id="best"></p>
-      <h2 data-t="two"></h2>
-      <div class="row">
-        <button class="btn" id="duel" data-t="duel"></button>
-        <button class="btn" id="coop" data-t="coop"></button>
-      </div>
-      <div class="row foot">
-        <div class="lang" role="group" data-aria="langLabel">
-          <button id="de" lang="de" aria-label="Deutsch">DE</button><button id="en" lang="en" aria-label="English">EN</button>
-        </div>
-        <button class="icon" data-mute></button>
-      </div>
+  <div class="gs-card">
+    <h1 class="gs-title"><canvas id="logo" width="144" height="120" aria-hidden="true"></canvas>Matador</h1>
+    <p class="gs-tag" data-t="tagline"></p>
+    <p class="gs-note" id="best"></p>
+    <button class="gs-btn" type="button" id="fitBtn" data-open="goals" hidden></button>
+    <button class="gs-btn main" type="button" id="play" data-t="play"></button>
+    <div class="gs-row"><button class="gs-btn" type="button" data-open="two" data-t="two"></button><button class="gs-btn" type="button" data-open="daily" data-t="daily"></button></div>
+    <div class="gs-row"><button class="gs-btn" type="button" data-open="goals" data-t="goals"></button><button class="gs-btn" type="button" data-open="help" data-t="help"></button></div>
+    <div class="gs-foot">
+      <div class="gs-lang" role="group" data-aria="langLabel"><button type="button" data-lang="de" lang="de" aria-label="Deutsch">DE</button><button type="button" data-lang="en" lang="en" aria-label="English">EN</button></div>
+      <button class="gs-btn icon" type="button" data-mute></button>
+      <button class="gs-btn" type="button" id="more" data-t="more"></button>
     </div>
   </div>
 </main>
 
-<section id="ready" class="screen" hidden>
-  <div class="card">
-    <h2 id="readyTitle"></h2>
-    <ul id="readyRules"></ul>
-    <div class="row who"><canvas id="who0" width="120" height="120" aria-hidden="true"></canvas><b data-t="p1"></b><b data-t="p2"></b><canvas id="who1" width="120" height="120" aria-hidden="true"></canvas></div>
-    <p id="readyKeys" class="small"></p>
-    <div class="row"><button class="btn big" id="start" data-t="start"></button><button class="btn" data-menu data-t="menu"></button></div>
+<section id="two" class="screen" hidden>
+  <div class="gs-card">
+    <h2 class="gs-title" data-t="two"></h2>
+    <div class="gs-row pick" role="group"><button class="gs-btn" type="button" data-kind="duel" data-t="duel"></button><button class="gs-btn" type="button" data-kind="coop" data-t="coop"></button></div>
+    <ul id="twoRules" class="rules"></ul>
+    <div class="who"><span id="who0"></span><b data-t="player1"></b><b data-t="player2"></b><span id="who1"></span></div>
+    <p id="twoKeys" class="gs-note"></p>
+    <h3 data-t="motto"></h3>
+    <div id="mottos" class="mottos" role="group"></div>
+    <p id="mottoText" class="gs-note"></p>
+    <div class="actions"><button class="gs-btn main" type="button" id="startTwo" data-t="start"></button><button class="gs-btn" type="button" data-menu data-t="menu"></button></div>
+  </div>
+</section>
+
+<section id="daily" class="screen" hidden>
+  <div class="gs-card">
+    <h2 class="gs-title" data-t="daily"></h2>
+    <p id="dailyDate" class="gs-tag"></p>
+    <div class="today"><b id="dailyMotto"></b><span id="dailyText"></span></div>
+    <p id="dailyBest" class="gs-tag"></p>
+    <p class="gs-note" data-t="dailyNote"></p>
+    <div class="actions"><button class="gs-btn main" type="button" id="startDaily" data-t="start"></button><button class="gs-btn" type="button" data-menu data-t="menu"></button></div>
+  </div>
+</section>
+
+<section id="help" class="screen" hidden>
+  <div class="gs-card wide">
+    <h2 class="gs-title" data-t="help"></h2>
+    <ul id="helpList" class="help"></ul>
+    <p class="gs-note" data-t="helpKeys"></p>
+    <div class="actions"><button class="gs-btn main" type="button" data-play data-t="play"></button><button class="gs-btn" type="button" data-menu data-t="menu"></button></div>
+  </div>
+</section>
+
+<section id="goals" class="screen" hidden>
+  <div class="gs-card wide">
+    <h2 class="gs-title"><span data-t="goals"></span> <small id="goalCount"></small></h2>
+    <ul id="goalList" class="gs-goals"></ul>
+    <h3><span data-t="outfits"></span></h3>
+    <p class="gs-note left" data-t="outfitsNote"></p>
+    <div id="fits" class="fits"></div>
+    <h3><span data-t="goalsTwo"></span> <small id="twoCount"></small></h3>
+    <p class="gs-note left" data-t="goalsTwoNote"></p>
+    <ul id="twoList" class="gs-goals"></ul>
+    <h3 data-t="wall"></h3>
+    <p id="wallEmpty" class="gs-note left" data-t="wallEmpty"></p>
+    <div id="wall" class="wall"></div>
+    <div class="actions"><button class="gs-btn main" type="button" data-play data-t="play"></button><button class="gs-btn" type="button" data-menu data-t="menu"></button></div>
   </div>
 </section>
 
 <section id="pause" class="screen" hidden>
-  <div class="card">
-    <h2 data-t="paused"></h2>
-    <button class="btn big" id="resume" data-t="resume"></button>
-    <div class="row"><button class="btn" data-again data-t="restart"></button><button class="btn" data-menu data-t="menu"></button></div>
-    <button class="icon" data-mute></button>
+  <div class="gs-card">
+    <h2 class="gs-title" data-t="pause"></h2>
+    <button class="gs-btn main" type="button" id="resume" data-t="resume"></button>
+    <div class="gs-row"><button class="gs-btn" type="button" data-again data-t="restart"></button><button class="gs-btn" type="button" data-menu data-t="menu"></button></div>
+    <div class="gs-foot"><button class="gs-btn icon" type="button" data-mute></button></div>
   </div>
 </section>
 
 <section id="end" class="screen" hidden>
-  <div class="gallery">
-    <figure>
-      <div class="frame"><canvas id="picture" role="img"></canvas></div>
-      <figcaption id="caption"></figcaption>
-    </figure>
-    <div class="result">
-      <p id="endScore" class="score"></p>
-      <p id="endBest" class="best"></p>
-      <p id="endCause"></p>
-      <p id="endNear"></p>
-      <div id="unlock" class="unlock" hidden><b id="unlockName"></b><button class="btn" id="wear" data-t="wear"></button></div>
-      <ul id="endGoals" class="goals"></ul>
-      <dl id="endStats"></dl>
-      <div class="row"><button class="btn" id="savePic" data-t="save"></button><button class="btn" id="copy" data-t="copy"></button></div>
-      <div class="row again"><button class="btn big" data-again id="again" data-t="again"></button><button class="btn" data-menu data-t="menu"></button></div>
+  <div class="gs-card wide result">
+    <figure><canvas id="picture" role="img"></canvas><figcaption id="caption"></figcaption><button class="gs-btn small" type="button" id="savePic" data-t="savePic"></button></figure>
+    <div class="facts">
+      <p id="endCause" class="gs-tag"></p>
+      <p id="endScore" class="gs-result"></p>
+      <p id="endNew" class="gs-new"></p>
+      <p id="endBest" class="gs-tag"></p>
+      <p id="endNear" class="gs-tag"></p>
+      <div id="unlock" class="today" hidden><b id="unlockName"></b><button class="gs-btn" type="button" id="wear" data-t="wear"></button></div>
+      <ul id="endGoals" class="gs-goals"></ul>
+      <p id="endTally" class="gs-note"></p>
     </div>
-  </div>
-</section>
-<section id="atelier" class="screen" hidden>
-  <div class="studio">
-    <div class="row head"><h2 data-t="studio"></h2><button class="btn" data-menu data-t="back"></button></div>
-    <h3><span data-t="goals"></span> <small id="goalCount"></small></h3>
-    <ul id="goalList" class="goals"></ul>
-    <h3><span data-t="outfits"></span> <small data-t="outfitsNote"></small></h3>
-    <div id="fits" class="fits"></div>
-    <h3 data-t="wall"></h3>
-    <p id="wallEmpty" data-t="wallEmpty"></p>
-    <div id="wall" class="wall"></div>
+    <div class="actions"><button class="gs-btn main" type="button" data-again id="again" data-t="again"></button><div class="gs-row"><button class="gs-btn" type="button" data-menu data-t="menu"></button><button class="gs-btn" type="button" id="copy" data-t="copy"></button></div></div>
   </div>
 </section>
 <script type="module" src="js/main.js"></script>

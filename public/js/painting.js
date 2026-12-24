@@ -78,7 +78,13 @@ export function createPainting(w, h, seed) {
       if (who === 1) { d.beginPath(); d.arc(0, -20, 14, 0, 7); d.lineWidth = 3; d.stroke(); }
       d.restore();
     },
-    floor(ctx) { ctx.drawImage(paper, 0, 0, w, h); ctx.globalAlpha = 0.2; ctx.drawImage(dry, 0, 0, w, h); ctx.globalAlpha = 1; },
+    floor(ctx) {
+      ctx.drawImage(paper, 0, 0, w, h);
+      // Warm sand with the chalk line of a bullring
+      ctx.fillStyle = 'rgba(232,170,70,.2)'; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 7; ctx.beginPath(); ctx.roundRect(46, 46, w - 92, h - 92, Math.min(w, h) * 0.3); ctx.stroke(); ctx.beginPath(); ctx.arc(w / 2, h / 2, 92, 0, 7); ctx.stroke();
+      ctx.globalAlpha = 0.2; ctx.drawImage(dry, 0, 0, w, h); ctx.globalAlpha = 1;
+    },
     finish() {
       const [c, x] = make(w, h);
       x.drawImage(paper, 0, 0, w, h);
