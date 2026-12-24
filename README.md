@@ -7,13 +7,17 @@ Play it: https://johannesrabauer.github.io/matador/
 ## How to play
 
 - A **dashed line** means a bull is choosing you. When it turns into a **solid lane**, he will run exactly there. Step out of the lane, but stay inside the **dotted line**: only close passes move paint, and the closer, the more.
-- A **star** marks a bull standing in that lane. Let the charging one graze you and they crash. Crashes you lure or hunt are multiplied, accidents pay half.
+- A **star** marks a bull standing in that lane. Let the charging one graze you and they crash. Crashes you lure or hunt are multiplied and send both bulls off. Accidents pay little, and the bulls stay.
 - The ring around everyone shows how much paint they wear. The four brackets mark the reddest one.
-- Below the notch on the ring, bulls ignore you, but you earn nothing. Fetch paint from the bucket. If you dawdle, the crowd throws tomatoes, and tomatoes are red.
+- Below the notch on the ring, bulls ignore you, but you earn nothing. Fetch paint from the bucket.
+- The bar at the top is the **mood of the crowd**. Close passes and planned crashes fill it. A full bar starts a **fiesta**: fresh paint, double points, and a rose worth a life. Dawdling and wide dodges empty it. Then tomatoes fly (they are red), more gates open and the bulls grow impatient.
+- A new kind of bull arrives every 18 seconds: the quick **calf**, the **rubber bull** that bounces off a wall once, the **heavyweight** that ploughs on through a crash, the **bull with glasses** that finds you even when you are clean, and the **leaky bull** that spills paint along his lane. A **sleepyhead** just naps and is the perfect thing to crash into.
 - Wet paint is slippery and makes whoever crosses it redder.
 
-**Duel:** 90 seconds. Whoever painted the crashing bulls scores; a hit gives the rival 50 points. Brush past your rival to smear paint on them.
+**Duel:** 90 seconds. Whoever painted the crashing bulls scores; a hit gives the rival 150 points. Brush past your rival to smear paint on them.
 **Together:** one score, five shared lives, and bulls painted by both of you are worth more.
+
+**The studio:** 20 commissions, three open at a time, each teaching one trick. Finished ones unlock four outfits that change how you play, each with its own best score. Your nine best paintings hang on the wall.
 
 | | One player | Two players |
 |---|---|---|
@@ -33,7 +37,7 @@ npm test       # rules, balance and translations
 npm run tune   # table of how bots of different skill fare
 ```
 
-`public/` is what gets published. `public/js/rules.js` holds all rules without DOM access, with a seeded generator and a fixed 60 Hz step. `public/js/i18n.js` holds every text. `?seed=5` in the address repeats an arena. On localhost, `(await import('/bots/browser.js')).drive('planner')` in the console lets a bot play the real page.
+`public/` is what gets published. `public/js/rules.js` holds all rules without DOM access, with a seeded generator and a fixed 60 Hz step. `public/js/goals.js` holds the commissions and unlocks, `public/js/i18n.js` every text. Findings from playing are in `PLAYTEST.md`. `?seed=5` in the address repeats an arena. On localhost, `(await import('/bots/browser.js')).drive('planner')` in the console lets a bot play the real page.
 
 A push to `main` runs the tests and then publishes to GitHub Pages.
 
@@ -44,9 +48,12 @@ A push to `main` runs the tests and then publishes to GitHub Pages.
 Ein Slapstick-Ausweichspiel für eine oder zwei Personen an einem Gerät. **Rot ist nasse Farbe**, und Stiere rennen auf den los, der am meisten davon trägt. Angreifen kannst du nicht: Du lässt die Stiere haarscharf vorbei, damit deine Farbe an ihnen kleben bleibt. Dann jagen die anderen den bemalten Stier. Krachen sie zusammen, spritzt die Farbe über den Boden und bringt Punkte. Am Ende ist die Arena dein Gemälde.
 
 - **Gestrichelte Linie:** Ein Stier nimmt dich ins Visier. **Feste Bahn:** Genau dort rennt er lang. Geh aus der Bahn, aber bleib innerhalb der **Punktlinie**, denn nur knapp zählt.
-- **Stern:** In dieser Bahn steht noch ein Stier. Lass den anderen knapp an dir vorbei, dann kracht es. Geplante Zusammenstöße zählen ein Vielfaches, Glückstreffer nur halb.
+- **Stern:** In dieser Bahn steht noch ein Stier. Lass den anderen knapp an dir vorbei, dann kracht es. Geplante Zusammenstöße zählen ein Vielfaches, und beide Stiere trotten ab. Unfälle bringen wenig, und die Stiere bleiben.
 - Der Ring zeigt, wie viel Farbe jemand trägt. Die vier Klammern markieren den Rötesten.
-- Mit wenig Farbe übersehen dich die Stiere, aber du verdienst nichts. Hol dir neue am Eimer. Trödelst du, wirft das Publikum Tomaten.
+- Mit wenig Farbe übersehen dich die Stiere, aber du verdienst nichts. Hol dir neue am Eimer.
+- Der Balken oben zeigt die **Stimmung**. Knappe Pässe und geplantes Krachen füllen ihn. Ist er voll, gibt es eine **Fiesta**: frische Farbe, doppelte Punkte und eine Rose, die ein Leben bringt. Trödeln und weites Ausweichen leeren ihn. Dann fliegen Tomaten, und es kommen mehr Stiere.
+- Alle 18 Sekunden kommt eine neue Art Stier, jede mit ihrer eigenen Macke.
+- Im **Atelier** warten 20 Aufträge, vier Kostüme, die das Spiel verändern, und deine neun besten Gemälde.
 
 **Steuerung:** Finger ziehen, Maus, WASD oder Pfeiltasten. Zu zweit: WASD und Pfeiltasten, oder jede Person zieht in ihrer Hälfte des Bildschirms. Esc oder P pausiert, R startet neu, M schaltet den Ton um.
 

@@ -160,7 +160,7 @@ function handle(ev) {
       if (ev.first && ev.kind !== 'toro') {
         const [x, y] = edge(ev);
         render.pop(x, y, t('kind_' + ev.kind), 27, INK, 2);
-        if (ev.kind !== 'sleeper') { audio.sfx.enter(); say('new_' + ev.kind, {}, 5, 4.2); }
+        if (ev.kind !== 'sleeper') { audio.sfx.enter(); teach.next = 'new_' + ev.kind; }
       }
       break;
     case 'scene': if (!ev.kind && ev.n === CAST.length) { audio.sfx.enter(); render.pop(game.w / 2, game.h * 0.35, t('encore'), 32, INK, 2); } break;
@@ -195,7 +195,7 @@ function handle(ev) {
       break;
     }
     case 'bounce': audio.sfx.boing(); render.pop(ev.x, ev.y, t('popBounce'), 24); break;
-    case 'fiesta': audio.sfx.fiesta(); render.cheer(1.2); render.pop(game.w / 2, game.h * 0.3, t('popFiesta'), 54, '#a81624', 2); say('hintFiesta', {}, 6, 4); break;
+    case 'fiesta': audio.sfx.fiesta(); render.cheer(1.2); for (const p of game.players) render.spray(p.x, p.y, 26, 380, RED); render.pop(game.w / 2, game.h * (game.players[0].y > game.h / 2 ? 0.24 : 0.74), t('popFiesta'), 54, '#a81624', 2); say('hintFiesta', {}, 6, 4); break;
     case 'rose': audio.sfx.rose(); render.pop(ev.x, ev.y - 40, ev.heal ? t('popHeart') : `+${ev.points}`, 28, '#a81624', 1.4); break;
     case 'gate': audio.sfx.gate(); say('hintGate', {}, 5, 3.6); break;
     case 'chain': audio.sfx.chain(ev.n); render.pop(game.w / 2, game.h * 0.3, t('popChain', { n: ev.n }), 32, INK, 1.4); render.cheer(1); break;
@@ -234,7 +234,7 @@ function begin(m = mode) {
   game = createGame({ seed, mode, portrait: innerHeight > innerWidth, outfit: mode === 'solo' ? outfit : 'classic' });
   painting = createPainting(game.w, game.h, seed);
   render.reset(); acc = 0; freeze = 0; slow = 0; endAt = 0; result = null; open = openGoals(done); fresh = [];
-  teach.seen = {}; teach.now = 0; clearHint();
+  teach.seen = {}; teach.now = 0; teach.next = null; clearHint();
   input.start(mode !== 'solo');
   show(null); layout(); buildHud();
   if (!learned) say(coarse.matches ? 'hintMoveTouch' : 'hintMoveMouse', {}, 1, 3);
@@ -482,6 +482,8 @@ function frame(now) {
     }
     teach.now += dt;
     if (teach.until && teach.now > teach.until) clearHint();
+    // An introduction waits for its turn instead of getting lost behind another hint.
+    if (teach.next && (!teach.until || teach.prio < 5)) { say(teach.next, {}, 5, 4.2); teach.next = null; }
     if (game.players[0].red < C.threshold && game.players[0].fly <= 0) say('hintClean', {}, 2, 3.4, learned ? 1 : 3);
     if (game.t > 24 && game.mood < 45 && game.fiesta <= 0) say('hintMood', {}, 2, 4.5);
     updateHud();

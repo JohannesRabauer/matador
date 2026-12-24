@@ -6,7 +6,7 @@ import { playBot } from '../bots/run.js';
 /** A quiet arena: no spawns, no bucket, bulls exactly where the test puts them. */
 function arena(mode = 'solo', opt = {}) {
   const s = createGame({ seed: 3, mode, ...opt });
-  s.spawnIn = 1e9; s.bucketIn = 1e9; s.t = 20; s.bulls = []; s.scene = 99; s.mood = 50;
+  s.spawnIn = 1e9; s.bucketIn = 1e9; s.t = 21; s.bulls = []; s.scene = 99; s.mood = 50;
   return s;
 }
 function bull(s, x, y, o = {}) {
@@ -277,5 +277,5 @@ test('nobody leaves the arena, numbers stay sane, in both orientations and all m
 
 test('it keeps getting harder', () => {
   const at = (t) => difficulty({ t, mode: 'solo' });
-  for (const [a, b] of [[22, 88], [88, 154], [154, 308]]) { assert.ok(at(a).speed < at(b).speed); assert.ok(at(a).aim > at(b).aim); assert.ok(at(a).count <= at(b).count); }
+  for (const [a, b] of [[18, 90], [90, 144], [144, 306]]) { assert.ok(at(a).speed < at(b).speed); assert.ok(at(a).aim > at(b).aim); assert.ok(at(a).count <= at(b).count); }
 });

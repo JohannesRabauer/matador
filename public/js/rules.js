@@ -16,8 +16,8 @@ export const C = {
   dryRate: 1.4,
   bucketFill: 75, bucketDelay: 5, bucketR: 24, bucketBull: 45,
   // Crowd mood runs from 0 to 100: a full house starts a fiesta, an empty one opens gates.
-  mood: 45, moodCalm: 14, moodDecay: 2.1, fiesta: 9, roseLife: 9, gateEvery: 6, maxGates: 5, maxRage: 10,
-  scene: 22, sceneTwo: 17,
+  mood: 45, moodCalm: 14, moodDecay: 2.4, fiesta: 9, roseLife: 9, gateEvery: 4.5, maxGates: 5, maxRage: 10,
+  scene: 18, sceneTwo: 15,
   tomatoFlight: 0.95, tomatoR: 44, tomatoRed: 32,
   puddleLife: 9, maxPuddles: 16,
   brush: 32, brushCooldown: 1.4,
@@ -359,7 +359,7 @@ function hitPlayer(s, p, b) {
   }
 }
 
-/** Move the mood. A full house starts the fiesta: double points and a rose. */
+/** Move the mood. A full house starts the fiesta: fresh paint, double points and a rose. */
 function cheer(s, v) {
   if (s.fiesta > 0) return;
   // Every fiesta makes the crowd harder to please.
@@ -367,6 +367,9 @@ function cheer(s, v) {
   if (v > 0) { s.throws = 0; if (s.mood > 25) s.gates = 0; }
   if (s.mood < 100) return;
   s.fiesta = C.fiesta; s.stats.fiestas++;
+  // The stands pour paint: whoever earned the fiesta must be able to use it.
+  for (const p of s.players) p.red = C.maxRed;
+  if (s.spawnIn < 1e6) s.spawnIn = Math.min(s.spawnIn, 0.2);
   let best = null;
   for (let k = 0; k < 6; k++) {
     const x = range(s, 80, s.w - 80), y = range(s, 80, s.h - 80), d = Math.min(...s.players.map((p) => hyp(p.x - x, p.y - y)));
@@ -784,7 +787,7 @@ export function step(s, inputs = []) {
   s.spawnIn -= DT;
   const active = s.bulls.filter((b) => b.state !== 'leave' && b.kind !== 'sleeper').length;
   // A new kind comes in at once, even if the arena is full.
-  if (active < dif.count + Math.min(s.gates, C.maxGates) + (s.due.length ? 1 : 0) && s.spawnIn <= 0) { spawnBull(s); s.spawnIn = 1.1; }
+  if (s.spawnIn <= 0 && (s.due.length || active < dif.count + Math.min(s.gates, C.maxGates) + (s.fiesta > 0 ? 1 : 0))) { spawnBull(s); s.spawnIn = 1.1; }
 
   for (const p of s.players) movePlayer(s, p, inputs[p.i]);
   brushPlayers(s);
