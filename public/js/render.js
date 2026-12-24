@@ -2,7 +2,7 @@ import { C, laneOf, reddest } from './rules.js';
 import { INK, PAPER, RED, GOLD, PIGMENT, splatPath, drawBull, drawMatador, drawBucket, drawRose, drawGift, drawMark, drawFan, star, rng } from './shapes.js';
 
 const TAU = Math.PI * 2;
-const FONT = 'Rockwell,"Rockwell Nova","Roboto Slab","Noto Serif",Georgia,serif';
+const FONT = 'Rockwell,"Rockwell Nova","Roboto Slab","Noto Serif",Cambria,Georgia,serif';
 
 export function createRenderer(canvas, view) {
   const ctx = canvas.getContext('2d');
