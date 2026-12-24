@@ -9,7 +9,7 @@ export const STRINGS = {
     play: 'Play', duel: 'Duel', coop: 'Together', two: 'Two players, one device',
     best: 'Best: {n}', noBest: 'No picture hung yet',
     langLabel: 'Language', muteOn: 'Turn sound off', muteOff: 'Turn sound on', pause: 'Pause',
-    paused: 'Break', resume: 'Keep going', restart: 'Start over', menu: 'Menu',
+    paused: 'Paused', resume: 'Keep going', restart: 'Start over', menu: 'Menu',
     score: 'Points', pot: 'On the bulls', hearts: '{n} lives left', time: 'Time', paint: 'Paint', chain: 'Chain ×{n}',
     p1: 'Player 1', p2: 'Player 2', p1short: 'P1', p2short: 'P2',
 

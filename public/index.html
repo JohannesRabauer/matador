@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Matador</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#eeb33c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="stage" role="img"></canvas>
+
+<section id="hud" hidden>
+  <div class="panel" id="panelA"></div>
+  <div class="panel" id="panelB"></div>
+  <p id="hint" role="status" aria-live="polite"></p>
+</section>
+
+<main id="menu" class="screen">
+  <div class="poster">
+    <div class="art"><canvas id="poster" role="img"></canvas></div>
+    <div class="copy">
+      <h1 aria-label="Matador">
+        <svg viewBox="0 0 640 150" aria-hidden="true">
+          <g fill="none" stroke="#d3202f" stroke-width="21" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 104 27 22 57 74 90 18 101 106"/>
+            <path d="M126 107 160 20 190 105M138 77 183 74"/>
+            <path d="M196 27 274 20M236 25 233 106"/>
+            <path d="M282 107 315 19 347 106M294 78 340 74"/>
+            <path d="M377 24 374 104C452 108 456 20 377 24"/>
+            <path d="M499 21C456 24 457 107 501 106 548 104 546 19 499 21"/>
+            <path d="M571 107 573 23C634 14 634 70 575 67L622 106"/>
+          </g>
+          <g stroke="#d3202f" stroke-linecap="round">
+            <path d="M101 106V136" stroke-width="8"/><path d="M233 106V143" stroke-width="7"/><path d="M346 104V124" stroke-width="9"/><path d="M400 104V132" stroke-width="6"/><path d="M505 106V146" stroke-width="8"/><path d="M621 106V127" stroke-width="7"/>
+          </g>
+          <g stroke="#fff" stroke-opacity=".55" stroke-width="4" stroke-linecap="round" fill="none">
+            <path d="M31 30 54 69M158 30 146 62M206 24 246 20M312 30 301 62M384 30C400 28 412 32 420 40M478 36C468 48 466 60 468 70M580 28C594 25 604 28 609 35"/>
+          </g>
+        </svg>
+      </h1>
+      <p class="tagline" data-t="tagline"></p>
+      <button class="btn big" id="play"><span data-t="play"></span></button>
+      <p class="best" id="best"></p>
+      <h2 data-t="two"></h2>
+      <div class="row">
+        <button class="btn" id="duel" data-t="duel"></button>
+        <button class="btn" id="coop" data-t="coop"></button>
+      </div>
+      <div class="row foot">
+        <div class="lang" role="group" data-aria="langLabel">
+          <button id="de" lang="de" aria-label="Deutsch">DE</button><button id="en" lang="en" aria-label="English">EN</button>
+        </div>
+        <button class="icon" data-mute></button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<section id="ready" class="screen" hidden>
+  <div class="card">
+    <h2 id="readyTitle"></h2>
+    <ul id="readyRules"></ul>
+    <div class="row who"><canvas id="who0" width="120" height="120" aria-hidden="true"></canvas><b data-t="p1"></b><b data-t="p2"></b><canvas id="who1" width="120" height="120" aria-hidden="true"></canvas></div>
+    <p id="readyKeys" class="small"></p>
+    <div class="row"><button class="btn big" id="start" data-t="start"></button><button class="btn" data-menu data-t="menu"></button></div>
+  </div>
+</section>
+
+<section id="pause" class="screen" hidden>
+  <div class="card">
+    <h2 data-t="paused"></h2>
+    <button class="btn big" id="resume" data-t="resume"></button>
+    <div class="row"><button class="btn" data-again data-t="restart"></button><button class="btn" data-menu data-t="menu"></button></div>
+    <button class="icon" data-mute></button>
+  </div>
+</section>
+
+<section id="end" class="screen" hidden>
+  <div class="gallery">
+    <figure>
+      <div class="frame"><canvas id="picture" role="img"></canvas></div>
+      <figcaption id="caption"></figcaption>
+    </figure>
+    <div class="result">
+      <p id="endScore" class="score"></p>
+      <p id="endBest" class="best"></p>
+      <p id="endCause"></p>
+      <dl id="endStats"></dl>
+      <div class="row"><button class="btn big" data-again id="again" data-t="again"></button><button class="btn" data-menu data-t="menu"></button></div>
+      <div class="row"><button class="btn" id="savePic" data-t="save"></button><button class="btn" id="copy" data-t="copy"></button></div>
+    </div>
+  </div>
+</section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
