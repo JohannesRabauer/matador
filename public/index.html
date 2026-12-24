@@ -42,7 +42,7 @@
         </svg>
       </h1>
       <p class="tagline" data-t="tagline"></p>
-      <button class="btn big" id="play"><span data-t="play"></span></button>
+      <div class="row"><button class="btn big" id="play" data-t="play"></button><button class="btn" id="studio" data-t="studio"></button></div>
       <p class="best" id="best"></p>
       <h2 data-t="two"></h2>
       <div class="row">
@@ -88,10 +88,25 @@
       <p id="endScore" class="score"></p>
       <p id="endBest" class="best"></p>
       <p id="endCause"></p>
+      <p id="endNear"></p>
+      <div id="unlock" class="unlock" hidden><b id="unlockName"></b><button class="btn" id="wear" data-t="wear"></button></div>
+      <ul id="endGoals" class="goals"></ul>
       <dl id="endStats"></dl>
-      <div class="row"><button class="btn big" data-again id="again" data-t="again"></button><button class="btn" data-menu data-t="menu"></button></div>
       <div class="row"><button class="btn" id="savePic" data-t="save"></button><button class="btn" id="copy" data-t="copy"></button></div>
+      <div class="row again"><button class="btn big" data-again id="again" data-t="again"></button><button class="btn" data-menu data-t="menu"></button></div>
     </div>
+  </div>
+</section>
+<section id="atelier" class="screen" hidden>
+  <div class="studio">
+    <div class="row head"><h2 data-t="studio"></h2><button class="btn" data-menu data-t="back"></button></div>
+    <h3><span data-t="goals"></span> <small id="goalCount"></small></h3>
+    <ul id="goalList" class="goals"></ul>
+    <h3><span data-t="outfits"></span> <small data-t="outfitsNote"></small></h3>
+    <div id="fits" class="fits"></div>
+    <h3 data-t="wall"></h3>
+    <p id="wallEmpty" data-t="wallEmpty"></p>
+    <div id="wall" class="wall"></div>
   </div>
 </section>
 <script type="module" src="js/main.js"></script>

@@ -1,9 +1,15 @@
 // The floor is a canvas. Dry marks collect here during the run. Red accents go
 // to a second layer that is only revealed at the end, because red on the floor
 // always means wet paint while you play.
-import { PIGMENT, PAPER, INK, RED, DARKRED, splatPath, rng } from './shapes.js';
+import { PIGMENT, PAPER, INK, RED, DARKRED, LINE_BULL, splatPath, rng } from './shapes.js';
 
 const K = 1.5;
+// No two exhibitions alike: the seed picks the colours and, as a surprise at the end, the ground.
+const PALETTES = [PIGMENT,
+  ['#12506b', '#3fa7a0', '#f0c05a', '#1f2f5c', '#8fbfc4', '#e9824a'],
+  ['#5d7a2f', '#c7b23a', '#2f5d50', '#e8a0a8', '#8a4f7d', '#d98c2b'],
+  ['#3b3a7a', '#e0a63a', '#7d5ba6', '#2f8f83', '#d98bb0', '#52657a']];
+const GROUNDS = ['#ffffff', '#dce6da', '#f3d2bf', '#f0cd78', '#c9dde2'];
 const make = (w, h) => {
   const c = document.createElement('canvas'); c.width = w * K; c.height = h * K;
   const x = c.getContext('2d'); x.scale(K, K); x.lineCap = 'round'; x.lineJoin = 'round';
@@ -18,6 +24,8 @@ export function createPainting(w, h, seed) {
     pc.fillStyle = r() < 0.5 ? 'rgba(160,120,60,.07)' : 'rgba(255,255,255,.22)';
     if (r() < 0.5) pc.fillRect(r() * w, r() * h, 10 + r() * 26, 1); else pc.fillRect(r() * w, r() * h, 1, 10 + r() * 26);
   }
+  const pal = PALETTES[Math.floor(r() * PALETTES.length)], ground = GROUNDS[Math.floor(r() * GROUNDS.length)];
+  let best = null;
   const [dry, d] = make(w, h);
   const [reds, e] = make(w, h);
 
@@ -35,11 +43,11 @@ export function createPainting(w, h, seed) {
   };
 
   return {
-    w, h,
+    w, h, pal,
     /** Hooves drag pigment along a charge like a wide, dry brush. */
     stroke(b) {
       const nx = -Math.sin(b.a), ny = Math.cos(b.a), rr = rng(b.id * 131 + Math.floor(b.went / 90));
-      d.strokeStyle = PIGMENT[b.pigment];
+      d.strokeStyle = pal[b.pigment];
       for (let i = 0; i < 7; i++) {
         const o = (rr() - 0.5) * b.r * 1.7, gap = rr();
         if (gap < 0.25) continue;
@@ -51,12 +59,13 @@ export function createPainting(w, h, seed) {
     },
     drip(p) { if (p.red > 15 && r() < 0.05) { e.fillStyle = RED; e.beginPath(); e.arc(p.x + r() * 16 - 8, p.y + r() * 16 - 8, 1.5 + r() * 3, 0, 7); e.fill(); } },
     dryBlob(ev) {
-      blob(d, ev.x, ev.y, ev.r * 1.05, PIGMENT[ev.pigment], ev.shape);
+      blob(d, ev.x, ev.y, ev.r * 1.05, pal[ev.pigment], ev.shape);
       if (r() < 0.6) blob(e, ev.x + r() * 12, ev.y + r() * 12, ev.r * (0.35 + r() * 0.4), r() < 0.5 ? RED : DARKRED, r());
     },
     crash(ev) {
+      if (ev.planned && (!best || ev.points > best.points)) best = { x: ev.x, y: ev.y, points: ev.points };
       const reach = 70 + Math.min(170, ev.paint * 1.1);
-      ev.pigments.forEach((p, i) => { spatter(d, ev.x, ev.y, ev.a + i * Math.PI, 3.2, 22, reach, PIGMENT[p]); });
+      ev.pigments.forEach((p, i) => { spatter(d, ev.x, ev.y, ev.a + i * Math.PI, 3.2, 22, reach, pal[p]); });
       if (ev.paint > 5) { spatter(e, ev.x, ev.y, ev.a, 5, 10 + ev.paint * 0.25, reach * 1.15, RED); blob(e, ev.x, ev.y, 14 + ev.paint * 0.2, RED, r()); }
       e.strokeStyle = INK; e.lineWidth = 3;
       for (let i = 0; i < 5; i++) { const b = ev.a + (r() - 0.5) * 5, q = reach * 0.5; e.beginPath(); e.moveTo(ev.x + Math.cos(b) * 18, ev.y + Math.sin(b) * 18); e.quadraticCurveTo(ev.x + Math.cos(b + 0.4) * q, ev.y + Math.sin(b + 0.4) * q, ev.x + Math.cos(b) * q * 1.5, ev.y + Math.sin(b) * q * 1.5); e.stroke(); }
@@ -72,7 +81,16 @@ export function createPainting(w, h, seed) {
     floor(ctx) { ctx.drawImage(paper, 0, 0, w, h); ctx.globalAlpha = 0.2; ctx.drawImage(dry, 0, 0, w, h); ctx.globalAlpha = 1; },
     finish() {
       const [c, x] = make(w, h);
-      x.drawImage(paper, 0, 0, w, h); x.drawImage(dry, 0, 0, w, h); x.drawImage(reds, 0, 0, w, h);
+      x.drawImage(paper, 0, 0, w, h);
+      x.globalCompositeOperation = 'multiply'; x.fillStyle = ground; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'source-over';
+      x.drawImage(dry, 0, 0, w, h); x.drawImage(reds, 0, 0, w, h);
+      if (best) {
+        // The best crash is signed with a bull in one line, bigger the more it paid.
+        const k = 0.9 + Math.min(1.1, best.points / 700), W = 190 * k, H = 120 * k, flip = r() < 0.5 ? -1 : 1;
+        x.save(); x.translate(Math.max(W / 2 + 12, Math.min(w - W / 2 - 12, best.x)), Math.max(H / 2 + 12, Math.min(h - H / 2 - 12, best.y)));
+        x.rotate((r() - 0.5) * 0.24); x.scale(flip * k, k); x.translate(-92, -60);
+        x.strokeStyle = PAPER; x.lineWidth = 11 / k; x.stroke(LINE_BULL); x.strokeStyle = INK; x.lineWidth = 5 / k; x.stroke(LINE_BULL); x.restore();
+      }
       return c;
     },
   };

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { CAST, OUTFITS } from '../public/js/rules.js';
+import { GOALS } from '../public/js/goals.js';
 import { STRINGS, pickLang, setLang, t, fill, paintingTitle } from '../public/js/i18n.js';
 
 const read = (p) => readFileSync(new URL('../public/' + p, import.meta.url), 'utf8');
@@ -23,9 +25,14 @@ test('every key used by the page exists', () => {
   for (const m of read('index.html').matchAll(/data-(?:t|aria)="(\w+)"/g)) used.add(m[1]);
   const main = read('js/main.js');
   for (const m of main.matchAll(/\b(?:t|say)\('(\w+)'/g)) used.add(m[1]);
-  for (const m of main.matchAll(/'((?:hint|hit|end|stat|pop|zone|share)[A-Z]\w+)'/g)) if (!['endScore', 'endBest', 'endCause', 'endStats'].includes(m[1])) used.add(m[1]);
+  for (const m of main.matchAll(/'((?:hint|hit|end|stat|pop|zone|share)[A-Z]\w+)'/g)) if (!['endScore', 'endBest', 'endCause', 'endStats', 'endNear', 'endGoals'].includes(m[1])) used.add(m[1]);
   used.delete('popNear');
-  for (const k of used) assert.ok(k in STRINGS.en, `missing ${k}`);
+  for (const g of GOALS) used.add('goal_' + g.id);
+  for (const o of Object.keys(OUTFITS)) used.add('fit_' + o).add(`fit_${o}_d`);
+  for (const k of [...CAST, 'sleeper']) used.add('kind_' + k);
+  for (const k of CAST.slice(1)) used.add('new_' + k);
+  for (const m of main.matchAll(/\['(near\w+)'/g)) used.add(m[1]);
+  for (const k of used) if (!k.endsWith('_')) assert.ok(k in STRINGS.en, `missing ${k}`);
 });
 test('language choice: saved first, then the browser', () => {
   assert.equal(pickLang(null, 'de-AT'), 'de'); assert.equal(pickLang(null, 'fr'), 'en'); assert.equal(pickLang(null, undefined), 'en');

@@ -41,7 +41,8 @@ function ell(c, x, y, rx, ry, a = 0) { c.beginPath(); c.ellipse(x, y, rx, ry, a,
 export function drawBull(c, { r, red = 0, pigment = 0, gait = 0, state = 'roam', t = 0, kind = 'toro' }) {
   const lw = 3.2 / r;
   c.save(); c.scale(r, r); c.lineWidth = lw; c.strokeStyle = INK; c.lineJoin = c.lineCap = 'round';
-  const run = state === 'charge' ? 0.36 : state === 'dizzy' || state === 'bonk' ? 0.05 : state === 'aim' || state === 'lock' ? 0 : 0.2;
+  const run = state === 'charge' ? 0.36 : state === 'dizzy' || state === 'bonk' || state === 'sleep' ? 0.05 : state === 'aim' || state === 'lock' ? 0 : 0.2;
+  const nap = state === 'sleep';
   const paw = state === 'aim' || state === 'lock' ? Math.max(0, Math.sin(t * 13)) * 0.32 : 0;
   c.fillStyle = INK;
   for (const [x, y, ph] of [[0.35, 0.72, 0], [0.35, -0.72, 2.4], [-1.25, 0.68, 3.1], [-1.25, -0.68, 5.4]]) {
@@ -63,6 +64,12 @@ export function drawBull(c, { r, red = 0, pigment = 0, gait = 0, state = 'roam',
   c.fillStyle = HIDE[pigment]; c.fill(body);
   c.save(); c.clip(body);
   c.fillStyle = 'rgba(42,28,43,.13)'; ell(c, -0.4, 0.75, 1.5, 0.4); c.fill();
+  if (kind === 'rubber') {
+    // A swimming ring round the belly
+    for (let i = 0; i < 9; i++) { c.fillStyle = i % 2 ? '#fff8e6' : '#e07f98'; c.fillRect(-0.95, -1 + i * 0.222, 0.62, 0.23); }
+    c.lineWidth = lw * 0.8; c.beginPath(); c.moveTo(-0.95, -1); c.lineTo(-0.95, 1); c.moveTo(-0.33, -1); c.lineTo(-0.33, 1); c.stroke(); c.lineWidth = lw;
+  }
+  if (kind === 'sleeper') { c.fillStyle = 'rgba(46,90,160,.5)'; for (const [x, y] of [[-1.2, -0.3], [-0.8, 0.4], [-0.3, -0.45], [0.1, 0.3], [-1.3, 0.35], [-0.35, 0]]) { ell(c, x, y, 0.13, 0.13); c.fill(); } }
   if (kind === 'tank') { c.fillStyle = 'rgba(42,28,43,.22)'; c.fillRect(-0.95, -1, 0.3, 2); c.fillRect(-0.4, -1, 0.3, 2); }
   if (red > 0.5) {
     const k = red / 100 * BLOTS.length;
@@ -77,6 +84,13 @@ export function drawBull(c, { r, red = 0, pigment = 0, gait = 0, state = 'roam',
   }
   c.restore();
   c.stroke(body);
+  if (kind === 'leaker') {
+    // An open paint tin strapped to his back
+    c.lineWidth = lw * 1.4; c.beginPath(); c.moveTo(-0.7, -0.78); c.lineTo(-0.7, 0.78); c.stroke(); c.lineWidth = lw;
+    c.fillStyle = '#a9b8bd'; ell(c, -0.7, 0, 0.5, 0.48); c.fill(); c.stroke();
+    c.fillStyle = RED; ell(c, -0.7, 0, 0.36, 0.34); c.fill(); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.65)'; ell(c, -0.82, -0.13, 0.12, 0.05, -0.5); c.fill();
+  }
   // Head
   const low = state === 'lock' || state === 'charge' ? 0.16 : 0;
   c.save(); c.translate(0.72 + low, 0);
@@ -97,24 +111,31 @@ export function drawBull(c, { r, red = 0, pigment = 0, gait = 0, state = 'roam',
   for (const s of [1, -1]) {
     if (state === 'dizzy' || state === 'bonk') {
       c.beginPath(); c.moveTo(0.22, s * 0.24 - 0.09); c.lineTo(0.42, s * 0.24 + 0.09); c.moveTo(0.42, s * 0.24 - 0.09); c.lineTo(0.22, s * 0.24 + 0.09); c.stroke();
+    } else if (nap) {
+      c.beginPath(); c.arc(0.33, s * 0.24, 0.12, -1.3, 1.3); c.stroke();
     } else {
       c.fillStyle = '#fff'; ell(c, 0.33, s * 0.24, 0.13, 0.12); c.fill(); c.stroke();
       c.fillStyle = INK; ell(c, 0.38, s * 0.23, 0.06, 0.06); c.fill();
       if (state === 'lock' || state === 'charge') { c.lineWidth = lw * 1.5; c.beginPath(); c.moveTo(0.18, s * 0.36); c.lineTo(0.5, s * 0.14); c.stroke(); c.lineWidth = lw; }
     }
   }
+  if (kind === 'specs' && state !== 'dizzy' && state !== 'bonk') {
+    c.lineWidth = lw * 1.5; c.fillStyle = 'rgba(190,225,232,.75)';
+    for (const s of [1, -1]) { ell(c, 0.36, s * 0.27, 0.25, 0.24); c.fill(); c.stroke(); c.fillStyle = INK; ell(c, 0.42, s * 0.25, 0.085, 0.085); c.fill(); c.fillStyle = 'rgba(190,225,232,.75)'; }
+    c.beginPath(); c.moveTo(0.4, -0.05); c.lineTo(0.4, 0.05); c.stroke(); c.lineWidth = lw;
+  }
   c.restore();
   c.restore();
 }
 
 /** The matador from above. Suits differ in colour, hat and pattern. */
-export function drawMatador(c, { who = 0, red = 0, face = 0, gait = 0, speed = 0, t = 0, spin = 0, lift = 0 }) {
+export function drawMatador(c, { who = 0, red = 0, face = 0, gait = 0, speed = 0, t = 0, spin = 0, lift = 0, outfit = 'classic' }) {
   c.save();
   if (lift) { c.fillStyle = 'rgba(42,28,43,.25)'; ell(c, 0, 0, 16, 11); c.fill(); c.translate(0, -lift * 60); const k = 1 + lift * 0.5; c.scale(k, k); }
   c.rotate(face + spin);
   c.lineWidth = 2.6; c.strokeStyle = INK; c.lineJoin = c.lineCap = 'round';
   // Cape trailing behind; it shows the paint first.
-  const flap = Math.sin(t * 9) * (2 + speed * 0.01), len = 15 + speed * 0.035;
+  const flap = Math.sin(t * 9) * (2 + speed * 0.01), len = (outfit === 'bigcape' ? 25 : outfit === 'nerves' ? 8 : 15) + speed * 0.035;
   const cape = new Path2D();
   cape.moveTo(-1, -11); cape.quadraticCurveTo(-len * 0.7, -17, -len - 8, -11 + flap);
   cape.quadraticCurveTo(-len - 3, 0, -len - 8, 12 - flap); cape.quadraticCurveTo(-len * 0.7, 17, -1, 11); cape.closePath();
@@ -126,7 +147,8 @@ export function drawMatador(c, { who = 0, red = 0, face = 0, gait = 0, speed = 0
   c.fillStyle = INK;
   const st = Math.sin(gait) * Math.min(9, speed * 0.04);
   ell(c, st, 5.5, 5.5, 3.2); c.fill(); ell(c, -st, -5.5, 5.5, 3.2); c.fill();
-  c.fillStyle = SUIT[who]; ell(c, 0, 0, 7.5, 14); c.fill(); c.stroke();
+  if (outfit === 'dripper') { c.fillStyle = RED; for (const [x, y, q] of [[-len - 13, -7, 3.4], [-len - 18, 4, 2.6], [-len - 11, 10, 2.2]]) { ell(c, x, y, q, q); c.fill(); } }
+  c.fillStyle = outfit === 'nerves' ? '#7e8c96' : outfit === 'nonet' ? INK : outfit === 'dripper' ? '#2e5aa0' : SUIT[who]; ell(c, 0, 0, 7.5, 14); c.fill(); c.stroke();
   c.strokeStyle = GOLD; c.lineWidth = 2;
   if (who === 0) for (const s of [1, -1]) { c.beginPath(); c.arc(0, s * 9.5, 2.5, 0, TAU); c.stroke(); }
   else for (const s of [1, -1]) { c.beginPath(); c.moveTo(-4, s * 8); c.lineTo(4, s * 8); c.moveTo(-3, s * 11); c.lineTo(3, s * 11); c.stroke(); }
@@ -150,6 +172,17 @@ export function star(c, x, y, r, n = 8, inner = 0.5, a = 0) {
   }
   c.closePath();
 }
+
+export function drawRose(c, t = 0, k = 1) {
+  c.lineJoin = c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = 6;
+  c.beginPath(); c.moveTo(4, 6); c.quadraticCurveTo(16, 16, 15, 34); c.stroke(); c.strokeStyle = '#74873a'; c.lineWidth = 3; c.stroke();
+  c.strokeStyle = INK; c.lineWidth = 2.4; c.fillStyle = '#74873a'; ell(c, 21, 20, 8, 4, -0.6); c.fill(); c.stroke();
+  c.fillStyle = '#e07f98'; for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + 0.2; ell(c, Math.cos(a) * 8, Math.sin(a) * 8, 8.5, 7, a); c.fill(); c.stroke(); }
+  c.fillStyle = '#f4b3c2'; ell(c, 0, 0, 7.5, 7.5); c.fill(); c.stroke(); c.beginPath(); c.arc(0, 0, 3.5, 0.5, 4.6); c.stroke();
+}
+
+/** A bull in one unbroken line, about 190 x 120, the way you would sign a picture. */
+export const LINE_BULL = new Path2D('M4 92C-4 66 2 42 18 34 50 20 78 32 104 20 122 11 138 8 148 20 150 8 162 0 178 2 168 8 164 15 162 25 178 32 188 46 185 56 176 63 164 58 156 51 153 66 148 76 140 82L139 119 131 119 127 86C104 97 78 95 58 86L53 119 45 119 41 84C28 76 20 58 18 34');
 
 export function drawBucket(c, t = 0, full = true) {
   c.lineWidth = 3; c.strokeStyle = INK; c.lineCap = 'round';

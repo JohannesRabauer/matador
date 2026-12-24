@@ -1,4 +1,5 @@
-import { createGame, step, pot, DT, C } from './rules.js';
+import { createGame, step, pot, sceneOf, DT, C, CAST } from './rules.js';
+import { GOALS, UNLOCK, cleanDone, openGoals, unlocked, fulfilled, hang } from './goals.js';
 import { t, num, setLang, getLang, pickLang, paintingTitle } from './i18n.js';
 import { load, save } from './store.js';
 import { createInput } from './input.js';
@@ -16,6 +17,9 @@ const calmQ = matchMedia('(prefers-reduced-motion: reduce)');
 const coarse = matchMedia('(pointer: coarse)');
 let game = null, painting = null, mode = 'solo', phase = 'menu', acc = 0, last = 0, freeze = 0, muted = load('muted', false), picture = null, result = null, endAt = 0;
 let learned = load('learned', false);
+let done = cleanDone(load('goals', [])), open = [], fresh = [], slow = 0;
+let outfit = unlocked(done).includes(load('outfit', 'classic')) ? load('outfit', 'classic') : 'classic';
+const bestKey = () => (mode === 'solo' && game && game.outfit !== 'classic' ? `best.solo.${game.outfit}` : 'best.' + mode);
 
 /* ---------- Layout ---------- */
 
@@ -102,7 +106,7 @@ function updateHud() {
     hudCache[k] = v[k];
     for (const el of hud.querySelectorAll(`[data-v="${k}"]`)) {
       if (k === 'hearts') {
-        const max = mode === 'coop' ? C.coopHearts : C.hearts;
+        const max = game.maxHearts;
         el.innerHTML = Array.from({ length: max }, (_, i) => HEART.replace('CLS', i < v.hearts ? '' : 'off')).join('');
         el.setAttribute('aria-label', t('hearts', { n: v.hearts }));
       } else { el.textContent = v[k]; if (k === 'mult') el.classList.toggle('off', !v[k]); }
@@ -123,7 +127,21 @@ function say(key, vars, prio = 1, len = 3.6, times = 1) {
 }
 function clearHint() { hint.textContent = ''; teach.until = 0; teach.prio = 0; }
 
+/* ---------- Commissions during a run ---------- */
+
+function checkGoals() {
+  if (mode !== 'solo' || !open.length) return;
+  for (const id of fulfilled(open, game)) {
+    open = open.filter((g) => g.id !== id);
+    if (done.includes(id)) continue;
+    done.push(id); fresh.push(id); save('goals', done);
+    audio.sfx.goal(); render.pop(game.w / 2, 62, `✓ ${t('popGoal')}`, 26, '#14605e', 2);
+  }
+}
+
 /* ---------- Events from the rules ---------- */
+
+const edge = (o) => [Math.max(90, Math.min(game.w - 90, o.x)), Math.max(60, Math.min(game.h - 40, o.y))];
 
 const nameOf = (id) => (game.bulls.find((b) => b.id === id) || {}).name || '';
 
@@ -138,10 +156,20 @@ function handle(ev) {
       break;
     }
     case 'charge': audio.sfx.charge(); break;
+    case 'enter':
+      if (ev.first && ev.kind !== 'toro') {
+        const [x, y] = edge(ev);
+        render.pop(x, y, t('kind_' + ev.kind), 27, INK, 2);
+        if (ev.kind !== 'sleeper') { audio.sfx.enter(); say('new_' + ev.kind, {}, 5, 4.2); }
+      }
+      break;
+    case 'scene': if (!ev.kind && ev.n === CAST.length) { audio.sfx.enter(); render.pop(game.w / 2, game.h * 0.35, t('encore'), 32, INK, 2); } break;
     case 'near': {
       audio.sfx.near(ev.tier); render.cheer(0.4 + ev.tier * 0.3);
       render.spray(ev.x, ev.y, 7 + ev.amount * 0.4, 260, RED);
       render.pop(ev.x, ev.y - 44, t('popNear' + ev.tier), 25 + ev.tier * 6);
+      // He is about to run into somebody, and that was you: hold your breath.
+      if (ev.set != null) { slow = calmQ.matches ? 0 : 0.34; audio.sfx.hold(); }
       if (!learned) {
         const b = game.bulls.find((q) => q.id === ev.bull);
         const mates = game.bulls.length > 1;
@@ -151,19 +179,29 @@ function handle(ev) {
     }
     case 'wide': render.pop(ev.x, ev.y - 40, t('popWide'), 19, '#5d4c5c', 0.8); if (!learned) say('hintWide', {}, 3, 2.8, 2); break;
     case 'crash': {
-      audio.sfx.crash(ev.n); render.shake(6 + Math.min(10, ev.paint * 0.08)); render.cheer(1); freeze = calmQ.matches ? 0 : ev.planned ? 0.09 : 0.03;
-      render.burst(ev.x, ev.y, 55 + ev.paint * 0.35);
-      render.spray(ev.x, ev.y, 10 + ev.paint * 0.3, 420, RED); ev.pigments.forEach((p) => render.spray(ev.x, ev.y, 8, 330, PIGMENT[p]));
+      const force = Math.min(1, ev.points / 500);
+      slow = 0;
+      audio.sfx.crash(ev.n); if (ev.big) audio.sfx.boom();
+      render.shake(ev.planned ? 7 + force * 9 : 4); render.cheer(ev.planned ? 1.2 : 0.3);
+      freeze = calmQ.matches ? 0 : ev.planned ? 0.08 + force * 0.11 : 0.02;
+      if (ev.planned) render.kick(ev.x, ev.y, 0.02 + force * 0.04);
+      render.burst(ev.x, ev.y, (ev.planned ? 65 : 38) + force * 70);
+      render.spray(ev.x, ev.y, 10 + ev.paint * 0.3, 420 + force * 250, RED); ev.pigments.forEach((p) => render.spray(ev.x, ev.y, ev.planned ? 14 : 6, 330 + force * 250, PIGMENT[p]));
       painting.crash(ev);
-      render.pop(ev.x, ev.y - 30, ev.planned ? `+${num(ev.points)}` : `+${num(ev.points)}`, 26 + Math.min(24, ev.points / 14), INK, 1.4);
-      render.pop(ev.x, ev.y + 8, ev.planned ? `${t(ev.duet ? 'popDuet' : ev.lured ? 'popLure' : 'popHunt')} ×${ev.mult}` : t('popLucky'), 22, ev.planned ? '#a81624' : '#5d4c5c', 1.4);
-      if (!learned) { if (ev.planned) say('hintCrash', {}, 5, 3.6); else if (ev.atPlayer && teach.seen.hintCrash) say('hintLucky', {}, 5, 4); }
+      render.pop(ev.x, ev.y - 30, `+${num(ev.points)}`, ev.planned ? 30 + force * 34 : 20, INK, 1.4);
+      render.pop(ev.x, ev.y + 12, ev.planned ? `${t(ev.duet ? 'popDuet' : ev.lured ? 'popLure' : 'popHunt')} ×${ev.mult * (ev.fiesta ? 2 : 1) * (game.fit.points || 1)}` : t('popLucky'), ev.planned ? 24 + force * 8 : 17, ev.planned ? '#a81624' : '#5d4c5c', 1.4);
+      if (!learned) { if (ev.planned) say('hintCrash', {}, 5, 3.6); else if (ev.atPlayer && teach.seen.hintCrash) say('hintLucky', {}, 5, 4.5); }
       if (mode === 'solo' && ev.planned && ev.lured && !learned) { learned = true; save('learned', true); }
       break;
     }
+    case 'bounce': audio.sfx.boing(); render.pop(ev.x, ev.y, t('popBounce'), 24); break;
+    case 'fiesta': audio.sfx.fiesta(); render.cheer(1.2); render.pop(game.w / 2, game.h * 0.3, t('popFiesta'), 54, '#a81624', 2); say('hintFiesta', {}, 6, 4); break;
+    case 'rose': audio.sfx.rose(); render.pop(ev.x, ev.y - 40, ev.heal ? t('popHeart') : `+${ev.points}`, 28, '#a81624', 1.4); break;
+    case 'gate': audio.sfx.gate(); say('hintGate', {}, 5, 3.6); break;
     case 'chain': audio.sfx.chain(ev.n); render.pop(game.w / 2, game.h * 0.3, t('popChain', { n: ev.n }), 32, INK, 1.4); render.cheer(1); break;
     case 'bonk': audio.sfx.bonk(); render.shake(5); render.spray(ev.x, ev.y, 6, 200, 'rgba(160,110,50,.8)'); break;
     case 'hit':
+      slow = 0;
       audio.sfx.hit(); render.shake(9); render.spray(ev.x, ev.y, 22, 330, RED); freeze = calmQ.matches ? 0 : 0.07;
       say({ still: 'hitStill', lane: 'hitLane', crossfire: 'hitCrossfire' }[ev.why], { name: ev.name }, 6, 3, 99);
       if (mode === 'duel') { const o = game.players[1 - ev.player]; render.pop(o.x, o.y - 44, `+${C.duelPenalty}`, 26); }
@@ -173,7 +211,7 @@ function handle(ev) {
     case 'dip': audio.sfx.dip(); render.spray(ev.x, ev.y, 14, 220, RED); render.pop(ev.x, ev.y - 40, t('popRed'), 24, '#a81624'); break;
     case 'spill': audio.sfx.splat(); audio.sfx.bonk(); render.spray(ev.x, ev.y, 18, 300, RED); say('hintSpill', { name: nameOf(ev.id) }, 3, 3, learned ? 1 : 2); break;
     case 'splash': audio.sfx.splat(); render.spray(ev.x, ev.y, 9, 280, RED, ev.a, 1.6); break;
-    case 'throw': audio.sfx.boo(); say('hintTomato', {}, 5, 3.4, 2); break;
+    case 'throw': audio.sfx.boo(); say('hintTomato', {}, 4, 3.4, 2); break;
     case 'tomato': audio.sfx.splat(); render.spray(ev.x, ev.y, 9, 190, RED); if (ev.player != null) render.pop(ev.x, ev.y - 36, t('popTomato'), 22, '#a81624'); break;
     case 'brush': audio.sfx.splat(); render.spray(ev.x, ev.y, 12, 200, RED); render.pop(ev.x, ev.y - 40, t('popBrush'), 24, '#a81624'); break;
     case 'over': finish(ev); break;
@@ -183,7 +221,7 @@ function handle(ev) {
 /* ---------- Flow ---------- */
 
 function show(id) {
-  for (const s of ['menu', 'ready', 'pause', 'end']) $(s).hidden = s !== id;
+  for (const s of ['menu', 'ready', 'pause', 'end', 'atelier']) $(s).hidden = s !== id;
   hud.hidden = !['play', 'pause', 'over'].includes(phase);
   document.body.classList.toggle('playing', phase === 'play');
 }
@@ -193,16 +231,18 @@ function begin(m = mode) {
   audio.unlock();
   const q = new URLSearchParams(location.search).get('seed');
   const seed = q ? Number(q) | 0 : (Math.random() * 2 ** 31) | 0;
-  game = createGame({ seed, mode, portrait: innerHeight > innerWidth });
+  game = createGame({ seed, mode, portrait: innerHeight > innerWidth, outfit: mode === 'solo' ? outfit : 'classic' });
   painting = createPainting(game.w, game.h, seed);
-  render.reset(); acc = 0; freeze = 0; endAt = 0; result = null;
+  render.reset(); acc = 0; freeze = 0; slow = 0; endAt = 0; result = null; open = openGoals(done); fresh = [];
   teach.seen = {}; teach.now = 0; clearHint();
   input.start(mode !== 'solo');
   show(null); layout(); buildHud();
   if (!learned) say(coarse.matches ? 'hintMoveTouch' : 'hintMoveMouse', {}, 1, 3);
-  audio.startGroove(() => (phase === 'play' && game ? Math.min(1, game.t / 110) : 0));
+  audio.startGroove(heat);
   if (document.activeElement) document.activeElement.blur();
 }
+
+const heat = () => (phase !== 'play' || !game ? 0 : game.fiesta > 0 ? 1 : Math.min(1, game.t / 130));
 
 function pause() {
   if (phase !== 'play') return;
@@ -210,35 +250,58 @@ function pause() {
 }
 function resume() {
   phase = 'play'; input.start(mode !== 'solo'); show(null); audio.unlock();
-  audio.startGroove(() => Math.min(1, game.t / 110));
+  audio.startGroove(heat);
   document.activeElement.blur();
 }
 
 function finish(ev) {
   phase = 'over'; input.stop(); audio.stopGroove(); audio.sfx.end();
   document.body.classList.remove('playing');
-  endAt = performance.now() + (calmQ.matches ? 500 : 900);
+  endAt = performance.now() + (calmQ.matches ? 450 : 800);
+  checkGoals();
   for (const p of game.puddles) painting.dryBlob(p);
   const duel = mode === 'duel', a = game.players[0].score, b = duel ? game.players[1].score : 0;
-  const top = duel ? Math.max(a, b) : game.score, old = load('best.' + mode, 0);
-  if (top > old) save('best.' + mode, top);
+  const top = duel ? Math.max(a, b) : game.score, old = load(bestKey(), 0);
+  if (top > old) save(bestKey(), top);
   const names = ['Paco', 'Hugo', 'Bruno', 'Otto', 'Rudi'];
-  result = { cause: ev.cause, a, b, score: game.score, best: Math.max(top, old), isBest: top > old && top > 0, n: Math.abs(game.seed >> 3), name: ev.cause.name || names[Math.abs(game.seed) % names.length], stats: game.stats };
+  result = { cause: ev.cause, a, b, score: game.score, best: Math.max(top, old), isBest: top > old && top > 0, n: Math.abs(game.seed >> 3), name: ev.cause.name || names[Math.abs(game.seed) % names.length], stats: game.stats, near: nearly(top, old), done: [...fresh], rest: open.map((g) => [g.id, Math.min(g.need, g.now(game)), g.need]) };
+  result.unlock = Object.keys(UNLOCK).find((k) => UNLOCK[k] > done.length - fresh.length && UNLOCK[k] <= done.length) || null;
+}
+
+/** The one thing that was closest, so the next run has a plan. As key and values, to follow the language. */
+function nearly(top, old) {
+  if (mode === 'duel') return null;
+  if (top < old && top > old * 0.6) return ['nearBest', { n: old - top }];
+  if (game.fiesta <= 0 && game.mood >= 72) return ['nearFiesta', {}];
+  const { n, f } = sceneOf(game), len = mode === 'solo' ? C.scene : C.sceneTwo, next = CAST[n + 1];
+  if (next && (1 - f) * len < 9) return ['nearScene', { n: Math.ceil((1 - f) * len), kind: next }];
+  const p = Math.round(pot(game)) * 2;
+  return p >= 60 ? ['nearPot', { n: p }] : null;
 }
 
 function showEnd() {
   endAt = 0; phase = 'end';
   picture = painting.finish();
   const c = $('picture'); c.width = picture.width; c.height = picture.height; c.getContext('2d').drawImage(picture, 0, 0);
-  show('end'); fillEnd(); sizePicture();
+  hangPicture(); show('end'); fillEnd(); sizePicture();
   $('end').scrollTop = 0;
   $('again').focus({ preventScroll: true });
+}
+
+function hangPicture() {
+  if (mode === 'duel' ? game.t < 20 : game.score < 1) return;
+  const k = 330 / Math.max(picture.width, picture.height), c = document.createElement('canvas');
+  c.width = Math.round(picture.width * k); c.height = Math.round(picture.height * k);
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(picture, 0, 0, c.width, c.height);
+  const { wall, hung } = hang(load('wall', []), { img: c.toDataURL('image/jpeg', 0.78), score: mode === 'duel' ? Math.max(result.a, result.b) : result.score, n: result.n, name: result.name });
+  if (hung) save('wall', wall);
+  result.hung = hung;
 }
 
 function sizePicture() {
   if (phase !== 'end') return;
   const c = $('picture'), W = innerWidth, H = innerHeight, port = H > W, ar = c.width / c.height;
-  const maxW = port ? Math.min(W - 70, 520) : Math.min(640, W * (H < 480 ? 0.47 : 0.52)), maxH = port ? H * (H < 700 ? 0.3 : 0.39) : H * 0.72;
+  const maxW = port ? Math.min(W - 70, 520) : Math.min(640, W * (H < 480 ? 0.47 : 0.52)), maxH = port ? H * (H < 700 ? 0.22 : 0.3) : H * 0.72;
   const w = Math.min(maxW, maxH * ar);
   c.style.width = w + 'px'; c.style.height = w / ar + 'px'; c.style.boxSizing = 'content-box';
 }
@@ -251,13 +314,54 @@ function fillEnd() {
   const duel = mode === 'duel';
   $('endScore').innerHTML = '';
   $('endScore').append(duel ? `${num(r.a)} : ${num(r.b)}` : num(r.score));
-  const sm = document.createElement('small'); sm.textContent = ' ' + t('score'); $('endScore').append(sm);
+  const sm = document.createElement('small'); sm.textContent = ' ' + t('score'); if (!duel) $('endScore').append(sm);
   $('endBest').textContent = duel ? (r.a === r.b ? t('draw') : t('winner', { name: t(r.a > r.b ? 'p1' : 'p2') })) : r.isBest ? t('newBest') : t('best', { n: num(r.best) });
   $('endCause').textContent = t({ time: 'endTime', still: 'endStill', lane: 'endLane', crossfire: 'endCrossfire' }[r.cause.why], { name: r.cause.name });
-  const rows = [['statCrashes', num(s.crashes)], ['statPlanned', num(s.planned)], ['statBest', num(s.best)], ['statClosest', s.closest == null ? t('none') : t('closest', { n: num(Math.round(s.closest * 2)) })]];
+  const near = r.near && { ...r.near[1] };
+  if (near && near.kind) near.kind = t('kind_' + near.kind);
+  $('endNear').textContent = near ? t(r.near[0], near) : r.hung ? t('hung') : '';
+  $('endNear').hidden = !$('endNear').textContent;
+  $('unlock').hidden = !r.unlock || r.unlock === outfit;
+  if (r.unlock) $('unlockName').textContent = t('newOutfit', { name: t('fit_' + r.unlock) });
+  $('endGoals').hidden = mode !== 'solo';
+  $('endGoals').replaceChildren(...r.done.map((id) => goalRow(id, t('goalDone'), true)), ...r.rest.slice(0, Math.max(0, 3 - r.done.length)).map(([id, a, b]) => goalRow(id, `${num(a)} / ${num(b)}`)));
+  const rows = [['statCrashes', t('planned', { n: num(s.crashes), m: num(s.planned) })], ['statBest', num(s.best)], ['statClosest', s.closest == null ? t('none') : t('closest', { n: num(Math.round(s.closest * 2)) })]];
   $('endStats').replaceChildren(...rows.flatMap(([k, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = t(k); b.textContent = v; return [a, b]; }));
   $('copy').textContent = t('copy');
 }
+
+function goalRow(id, right, ok = false) {
+  const li = document.createElement('li'), b = document.createElement('span');
+  li.className = ok ? 'done' : ''; b.textContent = right; li.append(t('goal_' + id), b);
+  return li;
+}
+
+function studio() {
+  phase = 'atelier'; game = null; show('atelier'); layout(); fillStudio(); $('atelier').scrollTop = 0;
+}
+function fillStudio() {
+  const list = openGoals(done), have = unlocked(done), wall = load('wall', []);
+  $('goalCount').textContent = t('goalsDone', { a: done.length, b: GOALS.length });
+  if (list.length) $('goalList').replaceChildren(...list.map((g) => goalRow(g.id, '')));
+  else { const li = document.createElement('li'); li.className = 'done'; li.textContent = t('goalsAll'); $('goalList').replaceChildren(li); }
+  $('fits').replaceChildren(...Object.keys(UNLOCK).map((id) => {
+    const b = document.createElement('button'), c = document.createElement('canvas'), n = document.createElement('b'), d = document.createElement('span'), i = document.createElement('i'), ok = have.includes(id);
+    b.className = 'fit'; b.dataset.fit = id; b.disabled = !ok; b.setAttribute('aria-pressed', String(id === outfit));
+    c.width = c.height = 120; const x = c.getContext('2d'); x.translate(80, 60); x.scale(2.25, 2.25); drawMatador(x, { who: 0, red: ok ? 65 : 0, face: 0, outfit: id });
+    n.textContent = t('fit_' + id); d.textContent = t(`fit_${id}_d`);
+    const left = UNLOCK[id] - done.length, best = load(id === 'classic' ? 'best.solo' : `best.solo.${id}`, 0);
+    i.textContent = !ok ? (left === 1 ? t('locked1') : t('locked', { n: left })) : [id === outfit && t('worn'), best && t('best', { n: num(best) })].filter(Boolean).join(' · ');
+    b.append(c, n, d, i);
+    return b;
+  }));
+  $('wallEmpty').hidden = wall.length > 0;
+  $('wall').replaceChildren(...wall.map((p) => {
+    const f = document.createElement('figure'), m = document.createElement('img'), k = document.createElement('figcaption'), title = paintingTitle(p.n, p.name);
+    m.src = p.img; m.alt = t('paintingLabel', { title }); k.textContent = `${title}, ${num(p.score)}`;
+    f.append(m, k); return f;
+  }));
+}
+function wear(id) { if (unlocked(done).includes(id)) { outfit = id; save('outfit', id); } }
 
 function menu() {
   phase = 'menu'; game = null; input.stop(); audio.stopGroove(); show('menu'); layout(); drawPoster(); fillMenu();
@@ -289,9 +393,9 @@ function applyLang() {
   for (const el of document.querySelectorAll('[data-aria]')) el.setAttribute('aria-label', t(el.dataset.aria));
   stage.setAttribute('aria-label', t('stageLabel')); $('poster').setAttribute('aria-label', t('posterLabel'));
   for (const l of ['de', 'en']) $(l).setAttribute('aria-pressed', String(getLang() === l));
-  paintMute(); fillMenu();
+  paintMute(); fillMenu(); if (phase === 'atelier') fillStudio();
 }
-function fillMenu() { const b = load('best.solo', 0); $('best').textContent = b ? t('best', { n: num(b) }) : t('noBest'); }
+function fillMenu() { const b = Math.max(...Object.keys(UNLOCK).map((k) => load(k === 'classic' ? 'best.solo' : `best.solo.${k}`, 0))); $('best').textContent = b ? t('best', { n: num(b) }) : t('noBest'); }
 function paintMute() {
   for (const b of document.querySelectorAll('[data-mute]')) { b.innerHTML = muted ? ICON.off : ICON.on; b.setAttribute('aria-label', t(muted ? 'muteOff' : 'muteOn')); }
 }
@@ -318,6 +422,9 @@ document.addEventListener('click', (e) => {
   else if (b.dataset.pause != null) pause();
   else if (b.dataset.again != null) begin();
   else if (b.dataset.menu != null) menu();
+  else if (b.id === 'studio') studio();
+  else if (b.dataset.fit) { wear(b.dataset.fit); fillStudio(); $('fits').querySelector('[aria-pressed="true"]').focus(); }
+  else if (b.id === 'wear') { wear(result.unlock); fillEnd(); $('again').focus(); }
   else if (b.id === 'play') begin('solo');
   else if (b.id === 'duel' || b.id === 'coop') ready(b.id);
   else if (b.id === 'start') begin();
@@ -328,6 +435,7 @@ document.addEventListener('click', (e) => {
 });
 addEventListener('keydown', (e) => {
   if (e.repeat) return;
+  if (e.code === 'Escape' && phase === 'atelier') { menu(); return; }
   if (e.code === 'Escape' || e.code === 'KeyP') { if (phase === 'play') pause(); else if (phase === 'pause') resume(); }
   if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey && ['play', 'pause', 'over', 'end'].includes(phase)) begin();
   if (e.code === 'KeyM') { muted = !muted; save('muted', muted); audio.setMuted(muted); paintMute(); }
@@ -360,11 +468,14 @@ function frame(now) {
   if (phase === 'play') {
     if (freeze > 0) freeze -= dt;
     else {
-      acc += dt;
+      if (slow > 0) slow -= dt;
+      acc += slow > 0 ? dt * 0.36 : dt;
       while (acc >= DT && phase === 'play') {
         acc -= DT;
         step(game, input.read(game));
         for (const ev of game.events) handle(ev);
+        if (game.events.length || game.tick % 30 === 0) checkGoals();
+        if (freeze > 0) { acc = Math.min(acc, DT); }
         for (const b of game.bulls) if (b.state === 'charge') painting.stroke(b);
         for (const p of game.players) painting.drip(p);
       }
@@ -372,6 +483,7 @@ function frame(now) {
     teach.now += dt;
     if (teach.until && teach.now > teach.until) clearHint();
     if (game.players[0].red < C.threshold && game.players[0].fly <= 0) say('hintClean', {}, 2, 3.4, learned ? 1 : 3);
+    if (game.t > 24 && game.mood < 45 && game.fiesta <= 0) say('hintMood', {}, 2, 4.5);
     updateHud();
   }
   render.draw(game, painting, phase === 'play' ? acc / DT : 1, now / 1000, phase === 'pause' ? 0 : dt);

@@ -15,5 +15,6 @@ test('better play scores clearly more', () => {
 });
 test('dull strategies die or earn little', () => {
   for (const n of ['idle', 'cornerer', 'circler']) { const q = get(n); assert.ok(q.maxTime < 150, `${n} ${q.maxTime}`); assert.ok(q.score < get('beginner').score / 3, `${n} ${q.score}`); }
-  const c = get('coward'); assert.ok(c.maxTime < 400, `coward ${c.maxTime}`); assert.ok(c.score < get('planner').score * 0.65, `coward ${c.score}`);
+  const c = get('coward'); assert.ok(c.maxTime < 400, `coward ${c.maxTime}`); assert.ok(c.score < get('planner').score * 0.4, `coward ${c.score}`);
+  assert.ok(c.time < get('planner').time * 1.1, `coward ${c.time} planner ${get('planner').time}`);
 });

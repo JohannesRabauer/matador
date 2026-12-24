@@ -1,5 +1,5 @@
 // Simple players of different skill, used by the tests and by `npm run tune`.
-import { C } from '../public/js/rules.js';
+import { C, laneOf } from '../public/js/rules.js';
 
 const hyp = Math.hypot;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -12,13 +12,13 @@ function threats(s, p, delay, width) {
     if (b.state === 'aim') continue;
     b.seenBy = (b.seenBy || 0) + 1;
     if (b.seenBy / 60 < delay) continue;
-    const dx = Math.cos(b.a), dy = Math.sin(b.a);
-    const rx = p.x - b.x, ry = p.y - b.y;
-    const along = rx * dx + ry * dy;
-    const left = (b.reach || 400) - (b.state === 'charge' ? b.went : 0);
-    if (along < -20 || along > left + 60) continue;
-    const side = rx * -dy + ry * dx;
-    if (Math.abs(side) < b.r + C.playerR + width) out.push({ b, dx, dy, along, side });
+    for (const g of laneOf(s, b).segs) {
+      const rx = p.x - g.x, ry = p.y - g.y;
+      const along = rx * g.dx + ry * g.dy;
+      if (along < -20 || along > g.len + 60) continue;
+      const side = rx * -g.dy + ry * g.dx;
+      if (Math.abs(side) < b.r + C.playerR + width) { out.push({ b, x: g.x, y: g.y, dx: g.dx, dy: g.dy, along, side }); break; }
+    }
   }
   return out.sort((a, b) => a.along - b.along);
 }
@@ -33,7 +33,7 @@ function dodge(s, p, th, margin) {
     let cost = Math.abs(move);
     if (x < 16 || y < 16 || x > s.w - 16 || y > s.h - 16) cost += 400;
     for (const o of th.slice(1)) {
-      const side = (x - o.b.x) * -o.dy + (y - o.b.y) * o.dx;
+      const side = (x - o.x) * -o.dy + (y - o.y) * o.dx;
       if (Math.abs(side) < o.b.r + C.playerR + 6) cost += 250;
     }
     if (!best || cost < best.cost) best = { x, y, cost };

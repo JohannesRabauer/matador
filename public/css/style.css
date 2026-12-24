@@ -82,6 +82,28 @@ figcaption { font-weight: 700; background: #fffaf0; padding: 5px 14px; font-size
 dl { display: grid; grid-template-columns: auto auto; gap: 3px 18px; } dd { margin: 0; font-weight: 800; text-align: right; }
 .result .row .btn:not(.big) { padding: 6px 13px; font-size: .95rem; }
 
+.goals { list-style: none; padding: 0; display: grid; gap: 6px; width: 100%; }
+.goals li { position: relative; padding: 5px 10px 5px 34px; background: #fffaf0; border: 2.5px solid var(--ink); border-radius: 11px 7px 12px 6px; font-weight: 700; line-height: 1.2; display: flex; justify-content: space-between; gap: 10px; }
+.goals li::before { content: ""; position: absolute; left: 9px; top: .45em; width: 14px; height: 14px; border: 2.5px solid var(--ink); border-radius: 50%; }
+.goals li.done { background: var(--sun); } .goals li.done::before { background: var(--ink); box-shadow: inset 0 0 0 2.5px var(--sun); }
+.goals span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.unlock { background: var(--teal); color: var(--paper); border-radius: 14px 9px 16px 8px; padding: 7px 8px 7px 14px; display: flex; gap: 12px; align-items: center; } .unlock .btn { color: var(--ink); white-space: nowrap; margin-left: auto; }
+
+/* Playing again is always one tap away, however long the list above gets. */
+.again { position: sticky; bottom: calc(-12px - var(--sb)); width: 100%; background: linear-gradient(#e7d9bd00, #e7d9bd 12px); padding: 12px 0 calc(8px + var(--sb)); z-index: 1; }
+
+/* Studio: what you painted, what you can wear, what comes next */
+#atelier { background: #e7d9bd; place-items: start center; }
+.studio { width: min(100%, 960px); display: grid; gap: 12px; padding-bottom: 20px; }
+.studio .head { justify-content: space-between; } .studio h2 { font-size: 2.2rem; line-height: 1; } .studio h3 { font-size: 1.25rem; margin-top: 8px; } .studio h3 small { font-size: .9rem; font-weight: 400; }
+.fits { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; }
+.fit { text-align: left; background: #fffaf0; border: 3px solid var(--ink); border-radius: 15px 9px 17px 8px; padding: 8px 11px 10px; display: grid; grid-template-columns: 56px 1fr; align-items: center; gap: 2px 8px; align-content: start; line-height: 1.22; font-size: .9rem; }
+.fit canvas { width: 56px; height: 56px; } .fit b { font-size: 1.05rem; } .fit span, .fit i { grid-column: 1 / -1; } .fit i { font-style: normal; font-weight: 800; }
+.fit[aria-pressed="true"] { background: var(--sun); box-shadow: 0 0 0 3px var(--ink); } .fit:disabled { border-style: dashed; cursor: default; background: none; color: inherit; }
+.wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px 14px; align-items: center; }
+.wall figure { gap: 7px; } .wall img { display: block; max-width: 100%; max-height: 210px; border: 6px solid #fffaf0; outline: 5px solid var(--ink); box-shadow: 0 9px 14px 4px rgba(42, 28, 43, .25); margin: 5px; }
+.wall figcaption { font-size: .84rem; padding: 2px 8px; line-height: 1.25; }
+
 @media (orientation: portrait) {
   .panel { padding: 6px 9px; gap: 4px 10px; } .hearts { gap: 1px; } .hearts svg { width: 18px; height: 18px; }
   .poster { grid-template-columns: 1fr; gap: 6px; max-width: 520px; }
@@ -101,6 +123,7 @@ dl { display: grid; grid-template-columns: auto auto; gap: 3px 18px; } dd { marg
   .card { gap: 8px; padding: 12px 18px; width: min(100%, 640px); } .card h2 { font-size: 1.4rem; } .card ul { gap: 4px; }
   .who canvas { width: 40px; height: 40px; }
   .gallery { gap: 20px; grid-template-columns: 1.15fr 1fr; } .score { font-size: 2.1rem; } .result { gap: 5px; } dl { font-size: .9rem; }
+  .gallery { align-items: start; } .gallery > figure { position: sticky; top: 0; }
   figure { gap: 6px; } .frame { padding: 6px; } .frame canvas { border-width: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .btn:active { transform: none; } }

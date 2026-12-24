@@ -10,12 +10,15 @@ export const C = {
   maxRed: 100, threshold: 15,
   nearGap: 60, nearMin: 12, nearMax: 46,
   overrun: 290,
-  hearts: 3, coopHearts: 5, duelTime: 90, duelPenalty: 50,
-  crashBase: 10, chainTime: 3,
+  hearts: 3, coopHearts: 5, duelTime: 90, duelPenalty: 150,
+  crashBase: 10, luck: 0.25, chainTime: 3,
   dizzy: 2.3, bonk: 1.1,
   dryRate: 1.4,
   bucketFill: 75, bucketDelay: 5, bucketR: 24, bucketBull: 45,
-  boredAfter: 8, tomatoFlight: 0.95, tomatoR: 44, tomatoRed: 32,
+  // Crowd mood runs from 0 to 100: a full house starts a fiesta, an empty one opens gates.
+  mood: 45, moodCalm: 14, moodDecay: 2.1, fiesta: 9, roseLife: 9, gateEvery: 6, maxGates: 5, maxRage: 10,
+  scene: 22, sceneTwo: 17,
+  tomatoFlight: 0.95, tomatoR: 44, tomatoRed: 32,
   puddleLife: 9, maxPuddles: 16,
   brush: 32, brushCooldown: 1.4,
   fly: 0.85, safe: 1.5,
@@ -25,7 +28,22 @@ export const C = {
 export const KINDS = {
   toro: { r: 30, speed: 1, tell: 1, cool: 1 },
   calf: { r: 22, speed: 1.22, tell: 0.78, cool: 0.7 },
-  tank: { r: 42, speed: 0.86, tell: 1.25, cool: 1.25 },
+  rubber: { r: 28, speed: 0.95, tell: 1.15, cool: 1.1 }, // bounces off a wall once
+  tank: { r: 42, speed: 0.86, tell: 1.25, cool: 1.25 }, // ploughs on through a crash
+  specs: { r: 30, speed: 1, tell: 1.1, cool: 1 }, // wears glasses: finds a clean matador too
+  leaker: { r: 31, speed: 0.92, tell: 1.1, cool: 1.1 }, // spills wet paint along his lane
+  sleeper: { r: 32, speed: 1, tell: 1, cool: 1 }, // naps, and is the perfect thing to crash into
+};
+/** Who makes an entrance in which scene. After the last one everybody comes. */
+export const CAST = ['toro', 'calf', 'rubber', 'tank', 'specs', 'leaker'];
+
+/** Outfits change how you play, never just how you look. */
+export const OUTFITS = {
+  classic: {},
+  bigcape: { zone: 88, paint: 0.8, bullSpeed: 1.1 },
+  dripper: { trail: true },
+  nerves: { zone: 36, paint: 1.7 },
+  nonet: { hearts: 1, points: 2 },
 };
 
 export const NAMES = ['Paco', 'Hugo', 'Bruno', 'Otto', 'Pepe', 'Gustav', 'Ramón', 'Emil', 'Diego', 'Anton', 'Chico', 'Rudi'];
@@ -53,18 +71,21 @@ function rnd(s) {
 const range = (s, a, b) => a + rnd(s) * (b - a);
 
 /** mode: 'solo' | 'duel' | 'coop' */
-export function createGame({ seed = 1, mode = 'solo', portrait = false } = {}) {
+export function createGame({ seed = 1, mode = 'solo', portrait = false, outfit = 'classic' } = {}) {
   const w = portrait ? C.short : C.long;
   const h = portrait ? C.long : C.short;
   const s = {
-    seed, mode, w, h, rng: seed | 0, t: 0, tick: 0, over: false, cause: null,
+    seed, mode, w, h, outfit: OUTFITS[outfit] ? outfit : 'classic', fit: OUTFITS[outfit] || {}, rng: seed | 0, t: 0, tick: 0, over: false, cause: null,
     players: [], bulls: [], puddles: [], tomatoes: [], bucket: null, bucketIn: 6,
     nextId: 1, spawnIn: 0.4, spawned: 0,
-    score: 0, hearts: mode === 'coop' ? C.coopHearts : C.hearts,
+    score: 0, hearts: 0, maxHearts: 0,
+    mood: C.mood, fiesta: 0, rose: null, gates: 0, gateIn: 0, throws: 0, throwIn: 0, scene: 0, due: [],
     chain: { n: 0, left: 0, total: 0 },
-    stats: { crashes: 0, bulls: 0, near: 0, best: 0, bestChain: 0, closest: null, planned: 0, lured: 0 },
+    stats: { crashes: 0, bulls: 0, near: 0, best: 0, bestChain: 0, closest: null, planned: 0, lured: 0, hairs: 0, wides: 0, streak: 0, bestStreak: 0, dips: 0, roses: 0, fiestas: 0, hairLures: 0, banked: 0, kinds: {}, clean: 0, bestClean: 0 },
     events: [],
   };
+  s.zone = s.fit.zone || C.nearGap;
+  s.hearts = s.maxHearts = s.fit.hearts || (mode === 'coop' ? C.coopHearts : C.hearts);
   const n = mode === 'solo' ? 1 : 2;
   for (let i = 0; i < n; i++) {
     const off = n === 1 ? 0 : i ? 110 : -110;
@@ -73,10 +94,31 @@ export function createGame({ seed = 1, mode = 'solo', portrait = false } = {}) {
     const y = h / 2 + (portrait ? -off : 0);
     s.players.push({
       i, x, y, px: x, py: y, vx: 0, vy: 0, face: -Math.PI / 2, red: C.maxRed, score: 0,
-      turn: 0, bored: 0, throws: 0, throwIn: 0, fly: 0, safe: 0, hits: 0, brush: 0, slip: false, still: 0,
+      turn: 0, dull: 0, fly: 0, safe: 0, hits: 0, brush: 0, slip: false, still: 0, trail: 0,
     });
   }
+  opening(s);
   return s;
+}
+
+/** Every run opens with a gift: a napping bull right behind you on the first lane. */
+function opening(s) {
+  const p = s.players[0], long = s.w > s.h, sg = rnd(s) < 0.5 ? 1 : -1, off = range(s, -70, 70);
+  const cx = s.w / 2, cy = s.h / 2;
+  const from = long ? { x: sg > 0 ? -50 : s.w + 50, y: cy + off } : { x: cx + off, y: sg > 0 ? -50 : s.h + 50 };
+  const b = makeBull(s, 'toro', from.x, from.y, long ? (sg > 0 ? 100 : s.w - 100) : from.x, long ? from.y : (sg > 0 ? 100 : s.h - 100));
+  b.cool = 0.05;
+  const mid = s.players.length > 1 ? { x: cx, y: cy } : p;
+  const dx = mid.x - b.wx, dy = mid.y - b.wy, d = hyp(dx, dy);
+  const z = makeBull(s, 'sleeper', mid.x + dx / d * 205, mid.y + dy / d * 205, 0, 0);
+  setState(z, 'yawn'); z.a = range(s, -3, 3); z.guide = b.id;
+}
+
+/** Which scene is on, and how far into it we are (0..1). */
+export function sceneOf(s) {
+  const len = s.mode === 'solo' ? C.scene : C.sceneTwo;
+  const n = Math.floor(s.t / len);
+  return { n, f: s.t / len - n };
 }
 
 /** Everything that gets harder with time, in one place. */
@@ -86,28 +128,48 @@ export function difficulty(s) {
   const late = Math.max(0, t - 140) / 140;
   // The very first charges are slow enough to read the hints while they happen.
   const ease = 1 + (s.mode === 'solo' ? 1.3 : 0.6) * clamp(1 - s.t / 14, 0, 1);
+  // Every gate the bored crowd opens also makes the bulls more impatient.
+  const rage = s.gates || 0;
   const steps = [0, 5, 24, 50, 85, 125, 165, 210];
   return {
     count: steps.filter((x) => t >= x).length,
-    aim: ease * lerp(0.95, 0.5, k) / (1 + late * 0.35),
-    lock: ease * lerp(0.5, 0.3, k) / (1 + late * 0.35),
-    speed: lerp(590, 850, k) * (1 + Math.min(0.45, late * 0.22)),
-    cool: lerp(1.5, 0.65, k) / (1 + late),
+    aim: ease * lerp(0.95, 0.5, k) / (1 + late * 0.35 + rage * 0.2),
+    lock: ease * lerp(0.5, 0.3, k) / (1 + late * 0.35 + rage * 0.2),
+    speed: lerp(590, 850, k) * (1 + Math.min(0.45, late * 0.22) + rage * 0.08),
+    // Each scene starts with room to breathe and ends crowded.
+    cool: lerp(1.5, 0.65, k) / (1 + late) * lerp(1.45, 0.72, sceneOf(s).f),
   };
 }
 
 const emit = (s, type, data) => s.events.push({ type, ...data });
 
 function pickKind(s) {
-  if (s.spawned < 4) return 'toro';
-  const x = rnd(s);
-  if (s.t > 40 && x < 0.2) return 'tank';
-  return x < 0.45 ? 'calf' : 'toro';
+  if (s.due.length) return s.due.shift();
+  // A bored crowd calls for the one who also finds a clean matador.
+  if (s.gates > 1 && s.bulls.filter((b) => b.kind === 'specs').length < s.gates) return 'specs';
+  const seen = CAST.slice(1, 1 + s.scene);
+  if (!seen.length || rnd(s) < 0.42) return 'toro';
+  // At most two of the same special kind, so lanes stay readable.
+  const k = seen[Math.floor(rnd(s) * seen.length)];
+  return s.bulls.filter((b) => b.kind === k).length > 1 ? 'toro' : k;
 }
 
-function spawnBull(s) {
+function makeBull(s, kind, x, y, wx, wy) {
+  const b = {
+    id: s.nextId++, kind, r: KINDS[kind].r, name: NAMES[Math.floor(rnd(s) * NAMES.length)],
+    pigment: s.spawned % PIGMENTS,
+    x, y, px: x, py: y, vx: 0, vy: 0,
+    a: Math.atan2(wy - y, wx - x), state: 'enter', st: 0,
+    red: 0, own: s.players.map(() => 0), wx, wy, cool: 0.5,
+    target: null, lane: null, speed: 0, went: 0, passes: null, dodged: null, wet: null, bounces: 0,
+  };
+  s.bulls.push(b);
+  s.spawned++;
+  return b;
+}
+
+function spawnBull(s, kind = pickKind(s)) {
   const side = Math.floor(rnd(s) * 4);
-  const kind = pickKind(s);
   const { r } = KINDS[kind];
   const p = s.players[0];
   let best = null;
@@ -120,19 +182,12 @@ function spawnBull(s) {
     const d = hyp(x - p.x, y - p.y);
     if (!best || d > best.d) best = { x, y, d, sd };
   }
-  const inX = best.sd === 0 ? 110 : best.sd === 1 ? s.w - 110 : best.x;
-  const inY = best.sd === 2 ? 110 : best.sd === 3 ? s.h - 110 : best.y;
-  const b = {
-    id: s.nextId++, kind, r, name: NAMES[Math.floor(rnd(s) * NAMES.length)],
-    pigment: s.spawned % PIGMENTS,
-    x: best.x, y: best.y, px: best.x, py: best.y, vx: 0, vy: 0,
-    a: Math.atan2(inY - best.y, inX - best.x), state: 'enter', st: 0,
-    red: 0, own: s.players.map(() => 0), wx: inX, wy: inY, cool: 0.5,
-    target: null, lane: null, speed: 0, went: 0, passes: null, dodged: null, wet: null,
-  };
-  s.bulls.push(b);
-  s.spawned++;
-  emit(s, 'enter', { id: b.id, x: b.x, y: b.y });
+  const deep = kind === 'sleeper' ? 190 : 110;
+  const inX = best.sd === 0 ? deep : best.sd === 1 ? s.w - deep : best.x;
+  const inY = best.sd === 2 ? deep : best.sd === 3 ? s.h - deep : best.y;
+  const b = makeBull(s, kind, best.x, best.y, inX, inY);
+  const first = !s.stats.kinds[kind] && !s.bulls.some((o) => o !== b && o.kind === kind);
+  emit(s, 'enter', { id: b.id, x: b.x, y: b.y, kind, first });
 }
 
 const targetable = (b) => b.state !== 'enter' && b.state !== 'leave' && b.red >= C.threshold;
@@ -140,6 +195,11 @@ const targetable = (b) => b.state !== 'enter' && b.state !== 'leave' && b.red >=
 /** The one rule of the arena: a bull hunts whatever is reddest. */
 export function reddest(s, self) {
   let best = null;
+  // The one with the glasses is not fooled: he goes for the cleanest matador.
+  if (self && self.kind === 'specs') {
+    for (const p of s.players) if (p.fly <= 0 && p.safe <= 0 && (!best || p.red < best.red)) best = { type: 'p', id: p.i, red: p.red, o: p };
+    return best;
+  }
   for (const p of s.players) {
     if (p.red < C.threshold || p.fly > 0 || p.safe > 0) continue;
     if (!best || p.red > best.red) best = { type: 'p', id: p.i, red: p.red, o: p };
@@ -171,26 +231,31 @@ function dist2Wall(s, x, y, dx, dy, r) {
   return Math.max(0, d);
 }
 
-/** Lane from a bull along its heading: how far it will run, and into whom. */
+/** Lane from a bull along its heading: how far it will run, and into whom. Rubber bulls have a second leg. */
 export function laneOf(s, b) {
-  const dx = Math.cos(b.a), dy = Math.sin(b.a);
-  const wall = dist2Wall(s, b.x, b.y, dx, dy, b.r);
-  const reach = b.reach == null ? 400 : b.reach;
-  const len = Math.min(wall, reach);
-  let hit = null;
-  for (const o of s.bulls) {
-    if (o === b || o.state === 'enter' || o.state === 'leave') continue;
-    const rx = o.x - b.x, ry = o.y - b.y;
-    const along = rx * dx + ry * dy;
-    if (along < 0 || along > len + b.r + o.r) continue;
-    if (Math.abs(rx * dy - ry * dx) < b.r + o.r - 3 && (!hit || along < hit.along)) hit = { id: o.id, along, x: o.x, y: o.y };
+  const reach = b.reach == null ? 400 : b.reach - (b.state === 'charge' ? b.went : 0);
+  const segs = [];
+  let x = b.x, y = b.y, dx = Math.cos(b.a), dy = Math.sin(b.a), left = Math.max(0, reach), done = 0, hit = null;
+  for (let k = 0; k <= (b.kind === 'rubber' && b.bounces < 1 ? 1 : 0); k++) {
+    const wall = dist2Wall(s, x, y, dx, dy, b.r), len = Math.min(wall, left);
+    segs.push({ x, y, dx, dy, len, wall: wall <= left });
+    for (const o of s.bulls) {
+      if (hit && hit.seg < k) break;
+      if (o === b || o.state === 'enter' || o.state === 'leave') continue;
+      const rx = o.x - x, ry = o.y - y, along = rx * dx + ry * dy;
+      if (along < 0 || along > len + b.r + o.r) continue;
+      if (Math.abs(rx * dy - ry * dx) < b.r + o.r - 3 && (!hit || done + along < hit.along)) hit = { id: o.id, along: done + along, x: o.x, y: o.y, seg: k };
+    }
+    if (wall > left) break;
+    x += dx * len; y += dy * len; left -= len; done += len;
+    if (x <= b.r + 0.01 || x >= s.w - b.r - 0.01) dx = -dx; else dy = -dy;
   }
-  return { x: b.x, y: b.y, dx, dy, len, wall: wall <= reach, hit };
+  return { ...segs[0], hit, segs };
 }
 
-function addPuddle(s, x, y, r, pigment) {
+function addPuddle(s, x, y, r, pigment, life = C.puddleLife, trail = false) {
   if (s.puddles.length >= C.maxPuddles) dryPuddle(s, 0);
-  const p = { id: s.nextId++, x: clamp(x, 8, s.w - 8), y: clamp(y, 8, s.h - 8), r, left: C.puddleLife * range(s, 0.8, 1.15), pigment, shape: rnd(s) };
+  const p = { id: s.nextId++, x: clamp(x, 8, s.w - 8), y: clamp(y, 8, s.h - 8), r, left: life * range(s, 0.8, 1.15), pigment, shape: rnd(s), trail };
   s.puddles.push(p);
   emit(s, 'puddle', { x: p.x, y: p.y, r });
 }
@@ -239,6 +304,8 @@ function movePlayer(s, p, input) {
   p.x = clamp(p.x + p.vx * DT, C.playerR, s.w - C.playerR);
   p.y = clamp(p.y + p.vy * DT, C.playerR, s.h - C.playerR);
   const v = hyp(p.vx, p.vy);
+  // The leaky cape draws a line of wet paint that reddens any bull crossing it.
+  if (s.fit.trail && p.red > 25 && (p.trail += v * DT) > 62) { p.trail = 0; p.red -= 1.6; addPuddle(s, p.x, p.y, 12, p.i, 3.6, true); }
   if (v > 25) {
     // Smoothed turn rate: bulls learn your rhythm, so circling is no hiding place.
     const f = Math.atan2(p.vy, p.vx);
@@ -279,7 +346,9 @@ function hitPlayer(s, p, b) {
   const a = b.a + side * 0.55;
   p.vx = Math.cos(a) * 300; p.vy = Math.sin(a) * 300;
   if (lost > 8) burst(s, p.x, p.y, lost * 0.7, b.pigment);
-  p.bored = 0;
+  p.dull = 0;
+  s.stats.clean = 0; s.stats.streak = 0;
+  cheer(s, -22);
   if (s.mode === 'duel') s.players[1 - p.i].score += C.duelPenalty;
   else s.hearts--;
   emit(s, 'hit', { player: p.i, bull: b.id, name: b.name, why, x: p.x, y: p.y, hearts: s.hearts });
@@ -290,18 +359,40 @@ function hitPlayer(s, p, b) {
   }
 }
 
+/** Move the mood. A full house starts the fiesta: double points and a rose. */
+function cheer(s, v) {
+  if (s.fiesta > 0) return;
+  // Every fiesta makes the crowd harder to please.
+  s.mood = clamp(s.mood + (v > 0 ? v / (1 + s.stats.fiestas * 0.25) : v), 0, 100);
+  if (v > 0) { s.throws = 0; if (s.mood > 25) s.gates = 0; }
+  if (s.mood < 100) return;
+  s.fiesta = C.fiesta; s.stats.fiestas++;
+  let best = null;
+  for (let k = 0; k < 6; k++) {
+    const x = range(s, 80, s.w - 80), y = range(s, 80, s.h - 80), d = Math.min(...s.players.map((p) => hyp(p.x - x, p.y - y)));
+    if (!best || d > best.d) best = { x, y, d };
+  }
+  s.rose = { x: best.x, y: best.y, left: C.roseLife };
+  emit(s, 'fiesta', { x: best.x, y: best.y });
+}
+
 function nearMiss(s, p, b, gap) {
-  const t = 1 - clamp(gap, 0, C.nearGap) / C.nearGap;
-  const want = lerp(C.nearMin, C.nearMax, t * t * 0.4 + t * 0.6);
+  const t = 1 - clamp(gap, 0, s.zone) / s.zone;
+  const want = lerp(C.nearMin, C.nearMax, t * t * 0.4 + t * 0.6) * (s.fit.paint || 1);
   const amt = addRed(s, b, Math.min(want, p.red), p.i);
   p.red -= amt;
   b.dodged = p.i;
   const tier = gap < 14 ? 2 : gap < 32 ? 1 : 0;
   b.tier = tier;
-  p.bored = 0; p.throws = 0;
-  s.stats.near++;
-  if (s.stats.closest == null || gap < s.stats.closest) s.stats.closest = gap;
-  emit(s, 'near', { player: p.i, bull: b.id, x: (p.x + b.x) / 2, y: (p.y + b.y) / 2, bx: b.x, by: b.y, gap, amount: amt, tier });
+  p.dull = 0;
+  const st = s.stats;
+  st.near++; st.streak++; st.bestStreak = Math.max(st.bestStreak, st.streak);
+  if (tier === 2) st.hairs++;
+  if (st.closest == null || gap < st.closest) st.closest = gap;
+  // Will he run on into somebody? The shell slows time down for that.
+  const ahead = laneOf(s, b).hit;
+  emit(s, 'near', { player: p.i, bull: b.id, x: (p.x + b.x) / 2, y: (p.y + b.y) / 2, bx: b.x, by: b.y, gap, amount: amt, tier, set: ahead ? ahead.id : null });
+  cheer(s, [7, 12, 18][tier]);
 }
 
 function crash(s, b, o) {
@@ -315,7 +406,8 @@ function crash(s, b, o) {
   if (s.chain.left <= 0) { s.chain.n = 0; s.chain.total = 0; }
   if (planned) { s.chain.n += fresh.length; s.chain.left = C.chainTime; }
   const duet = s.mode === 'coop' && [0, 1].every((i) => b.own[i] + o.own[i] > 5);
-  const mult = planned ? Math.max(2, s.chain.n) + (lured ? LURE[b.tier] : 0) + (duet ? 1 : 0) : 0.5;
+  const mult = planned ? Math.max(2, s.chain.n) + (lured ? LURE[b.tier] : 0) + (duet ? 1 : 0) : C.luck;
+  const boost = (s.fiesta > 0 ? 2 : 1) * (s.fit.points || 1);
   let paint = 0;
   const own = s.players.map(() => 0);
   for (const x of fresh) { paint += x.red; x.own.forEach((v, i) => { own[i] += v; }); }
@@ -324,26 +416,30 @@ function crash(s, b, o) {
   let points = 0;
   s.players.forEach((p, i) => {
     const base = lead == null ? C.crashBase / 2 : lead === i ? C.crashBase : 0;
-    const got = Math.round((own[i] / sum * paint + base) * mult);
+    const got = Math.round((own[i] / sum * paint + base) * mult * boost);
     p.score += got; points += got;
-    if (got > 0 && planned) { p.bored = 0; p.throws = 0; }
+    if (got > 0 && planned) p.dull = 0;
   });
   s.score += points;
   s.chain.total += points;
   s.stats.crashes++;
   if (planned) s.stats.planned++;
-  if (lured) s.stats.lured++;
+  if (lured) { s.stats.lured++; if (b.tier === 2) s.stats.hairLures++; if (b.bounces) s.stats.banked++; }
+  if (planned) for (const v of fresh) s.stats.kinds[v.kind] = (s.stats.kinds[v.kind] || 0) + 1;
   s.stats.bulls += fresh.length;
   s.stats.best = Math.max(s.stats.best, points);
   s.stats.bestChain = Math.max(s.stats.bestChain, s.chain.n);
   const x = (b.x + o.x) / 2, y = (b.y + o.y) / 2;
   burst(s, x, y, paint, b.pigment, Math.cos(b.a), Math.sin(b.a));
-  emit(s, 'crash', { x, y, a: b.a, paint, mult, points, n: s.chain.n, planned, lured, hunted, duet, atPlayer: !!b.target && b.target.type === 'p', pigments: [b.pigment, o.pigment], ids: [b.id, o.id], lead });
+  emit(s, 'crash', { x, y, a: b.a, paint, mult, points, n: s.chain.n, planned, lured, hunted, duet, fiesta: s.fiesta > 0, big: planned && points >= 150, atPlayer: !!b.target && b.target.type === 'p', pigments: [b.pigment, o.pigment], ids: [b.id, o.id], lead });
   for (const v of fresh) { v.red = 0; v.own.fill(0); }
   // The heavy one ploughs on and can collect more bulls on the same charge.
   if (!(b.kind === 'tank' && b.state === 'charge')) knock(b, -90);
   knock(o, 260, b.a);
   b.crashed = o.crashed = true;
+  // Only a crash you set up sends bulls off. After an accident they shake it off and stay.
+  b.stays = o.stays = !planned;
+  if (planned) cheer(s, lured ? 9 + s.chain.n * 3 : 5 + s.chain.n);
 }
 
 function knock(b, v, a = b.a) {
@@ -409,7 +505,26 @@ function stepBull(s, b, dif) {
   }
   switch (b.state) {
     case 'enter':
-      if (walk(210) < 24 || b.st > 2.5) { setState(b, 'roam'); b.cool = 0.25; waypoint(s, b); inside(); }
+      if (walk(210) < 24 || b.st > 3) {
+        if (b.kind === 'sleeper') { setState(b, 'sleep'); b.vx = b.vy = 0; inside(); break; }
+        setState(b, 'roam'); b.cool = Math.min(b.cool, 0.25); waypoint(s, b); inside();
+      }
+      break;
+    case 'yawn': {
+      // Opening only: he shuffles in behind you until the first lane locks, then nods off.
+      const g = s.bulls.find((o) => o.id === b.guide), p = s.players[0];
+      if (!g || b.st > 9 || !['enter', 'roam', 'aim'].includes(g.state)) { setState(b, 'sleep'); b.vx = b.vy = 0; break; }
+      const d = hyp(p.x - g.x, p.y - g.y) + 190, a = g.state === 'aim' ? g.a : Math.atan2(p.y - g.y, p.x - g.x);
+      b.wx = clamp(g.x + Math.cos(a) * d, 50, s.w - 50); b.wy = clamp(g.y + Math.sin(a) * d, 50, s.h - 50);
+      // Straight there, no turning circle: he has to be in place in time.
+      const ox = b.wx - b.x, oy = b.wy - b.y, l = hyp(ox, oy), v = Math.min(270, l * 9);
+      b.vx = l > 1 ? ox / l * v : 0; b.vy = l > 1 ? oy / l * v : 0; b.x += b.vx * DT; b.y += b.vy * DT;
+      if (v > 40) turnTo(b, Math.atan2(oy, ox), 6);
+      inside();
+      break;
+    }
+    case 'sleep':
+      if (b.st > 28) leaveArena(s, b);
       break;
     case 'leave':
       if (walk(230) < 30 || b.st > 5) b.gone = true;
@@ -436,14 +551,16 @@ function stepBull(s, b, dif) {
       if (changed) b.st = Math.min(b.st, dif.aim * K.tell * 0.45);
       const at = aimAt(s, b, tgt, dif);
       const off = turnTo(b, at.a, 7.5);
-      b.reach = Math.max(280, at.d + C.overrun);
+      b.reach = Math.max(280, at.d + C.overrun) + (b.kind === 'rubber' ? 330 : 0);
       b.lane = laneOf(s, b);
       // A bull will not charge through a colleague standing in front of its target.
       // What stands behind the target is the player's business.
-      const h = b.lane.hit;
+      const h = b.lane.hit && s.bulls.find((o) => o.id === b.lane.hit.id).state !== 'sleep' ? b.lane.hit : null;
       const blocked = h && !(tgt.type === 'b' && tgt.id === h.id) && h.along < at.d + 6;
       if (blocked && b.st > dif.aim * K.tell + 0.9) { setState(b, 'roam'); b.lane = null; b.cool = 0.5; waypoint(s, b); break; }
-      if (b.st >= dif.aim * K.tell && off < 0.06 && !blocked) {
+      // The very first charge waits until the sleeper stands in its lane.
+      const wait = b.st < dif.aim * K.tell + 1.6 && s.bulls.some((o) => o.state === 'yawn' && Math.abs((o.x - b.x) * Math.sin(b.a) - (o.y - b.y) * Math.cos(b.a)) > 30);
+      if (b.st >= dif.aim * K.tell && off < 0.06 && !blocked && !wait) {
         setState(b, 'lock');
         emit(s, 'lock', { id: b.id, x: b.x, y: b.y, target: b.target });
       }
@@ -453,20 +570,27 @@ function stepBull(s, b, dif) {
       b.lane = laneOf(s, b);
       if (b.st >= dif.lock * K.tell) {
         setState(b, 'charge');
-        b.speed = 180; b.went = 0; b.dodged = null; b.wet = new Set();
+        b.speed = 180; b.went = 0; b.bounces = 0; b.spill = 0; b.dodged = null; b.wet = new Set();
         b.passes = s.players.map(() => ({ gap: Infinity, done: false }));
         emit(s, 'charge', { id: b.id, x: b.x, y: b.y });
       }
       break;
     case 'charge': {
-      b.speed = Math.min(dif.speed * K.speed, b.speed + 3400 * DT);
+      b.speed = Math.min(dif.speed * K.speed * (s.fit.bullSpeed || 1), b.speed + 3400 * DT);
       const dx = Math.cos(b.a), dy = Math.sin(b.a);
       b.vx = dx * b.speed; b.vy = dy * b.speed;
       const d = b.speed * DT;
       const wall = dist2Wall(s, b.x, b.y, dx, dy, b.r);
       const go = Math.min(d, wall);
       b.x += dx * go; b.y += dy * go; b.went += go;
-      if (wall <= d) {
+      if (b.kind === 'leaker' && b.went - b.spill > 105 && b.went > 60) { b.spill = b.went; addPuddle(s, b.x - dx * b.r, b.y - dy * b.r, 15, b.pigment, 6); }
+      if (wall <= d && b.kind === 'rubber' && b.bounces < 1 && b.went < b.reach - 30) {
+        b.bounces++;
+        const side = b.x <= b.r + 0.01 || b.x >= s.w - b.r - 0.01;
+        b.a = side ? Math.atan2(dy, -dx) : Math.atan2(-dy, dx);
+        b.passes = s.players.map(() => ({ gap: Infinity, done: false }));
+        emit(s, 'bounce', { id: b.id, x: b.x + dx * b.r, y: b.y + dy * b.r });
+      } else if (wall <= d) {
         emit(s, 'bonk', { id: b.id, x: b.x + dx * b.r, y: b.y + dy * b.r, a: b.a });
         if (b.crashed) knock(b, -60);
         else { setState(b, 'bonk'); b.vx = -dx * 80; b.vy = -dy * 80; b.lane = null; }
@@ -480,7 +604,10 @@ function stepBull(s, b, dif) {
       b.vx *= f; b.vy *= f;
       b.x += b.vx * DT; b.y += b.vy * DT;
       inside();
-      if (b.state === 'dizzy') { if (b.st > C.dizzy) leaveArena(s, b); }
+      if (b.state === 'dizzy') { if (b.stays ? b.st > 1.3 : b.st > C.dizzy) {
+          if (!b.stays || b.kind === 'sleeper') leaveArena(s, b);
+          else { b.crashed = b.stays = false; setState(b, 'roam'); b.target = null; b.cool = dif.cool * K.cool; waypoint(s, b); }
+        } }
       else if (b.st > (b.state === 'skid' ? 0.4 : C.bonk)) {
         setState(b, 'roam'); b.target = null;
         b.cool = dif.cool * K.cool * range(s, 0.7, 1.3);
@@ -538,8 +665,12 @@ function settlePasses(s, b, dx, dy, closing) {
     const along = rx * dx + ry * dy;
     if (along < (closing ? 10 : -6) && pass.gap < Infinity) {
       pass.done = true;
-      if (pass.gap < C.nearGap && p.red > 1) nearMiss(s, p, b, Math.max(0, pass.gap));
-      else if (pass.gap < 240 && b.target && b.target.type === 'p' && b.target.id === p.i) emit(s, 'wide', { player: p.i, x: p.x, y: p.y });
+      if (pass.gap < s.zone && p.red > 1) nearMiss(s, p, b, Math.max(0, pass.gap));
+      else if (pass.gap >= s.zone && !b.bounces && b.target && b.target.type === 'p' && b.target.id === p.i) {
+        s.stats.wides++; s.stats.streak = 0;
+        emit(s, 'wide', { player: p.i, x: p.x, y: p.y });
+        if (s.t > C.moodCalm) cheer(s, -9);
+      }
     }
   }
 }
@@ -551,6 +682,7 @@ function stepFloor(s) {
     q.left -= DT;
     for (const p of s.players) {
       if (p.fly > 0 || hyp(p.x - q.x, p.y - q.y) > q.r + 4) continue;
+      if (q.trail) continue;
       p.slip = true;
       if (p.red < C.maxRed) { p.red = Math.min(C.maxRed, p.red + 24 * DT); q.r -= 7 * DT; }
     }
@@ -560,7 +692,7 @@ function stepFloor(s) {
     for (const p of s.players) {
       if (p.fly > 0 || p.red > C.maxRed - 8 || hyp(p.x - s.bucket.x, p.y - s.bucket.y) > C.bucketR + C.playerR) continue;
       p.red = Math.min(C.maxRed, p.red + C.bucketFill);
-      p.bored = Math.min(p.bored, C.boredAfter - 4);
+      s.stats.dips++;
       emit(s, 'dip', { x: s.bucket.x, y: s.bucket.y, player: p.i });
       s.bucket = null; s.bucketIn = C.bucketDelay;
       break;
@@ -577,29 +709,47 @@ function stepFloor(s) {
   }
 }
 
-/** A dull matador gets tomatoes from the stands, and tomatoes are red. */
+/** The stands: mood drains, tomatoes fly at whoever is dullest, and boredom opens another gate. */
 function stepCrowd(s) {
-  for (const p of s.players) {
-    if (p.fly > 0) continue;
-    p.bored += DT;
-    if (p.bored > C.boredAfter) {
-      p.throwIn -= DT;
-      if (p.throwIn <= 0) {
-        const n = 1 + Math.min(4, Math.floor(p.throws / 3));
-        for (let k = 0; k < n; k++) {
-          const lead = C.tomatoFlight * (k === 0 ? 0.8 : range(s, 0, 1.2)), sp = k === 0 ? 14 : 75;
-          const m = ahead(p, lead, 1);
-          const x = clamp(p.x + m.x + range(s, -sp, sp), 20, s.w - 20);
-          const y = clamp(p.y + m.y + range(s, -sp, sp), 20, s.h - 20);
-          const left = x < s.w / 2;
-          s.tomatoes.push({ x, y, fx: left ? -40 : s.w + 40, fy: y - 160, t: 0 });
-        }
-        emit(s, 'throw', { player: p.i, n });
-        p.throws++;
-        p.throwIn = Math.max(0.55, 2 - p.throws * 0.16);
-      }
-    } else p.throwIn = 0;
+  for (const p of s.players) p.dull += DT;
+  s.stats.clean += DT; s.stats.bestClean = Math.max(s.stats.bestClean, s.stats.clean);
+  if (s.fiesta > 0) {
+    s.fiesta -= DT;
+    if (s.fiesta <= 0) { s.fiesta = 0; s.mood = 35; emit(s, 'fiestaEnd', {}); }
+  } else if (s.t > C.moodCalm) s.mood = Math.max(0, s.mood - C.moodDecay * DT);
+  if (s.rose) {
+    s.rose.left -= DT;
+    for (const p of s.players) {
+      if (p.fly > 0 || hyp(p.x - s.rose.x, p.y - s.rose.y) > C.playerR + 24) continue;
+      const heal = s.mode !== 'duel' && s.hearts < s.maxHearts, points = heal ? 0 : 60;
+      if (heal) s.hearts++;
+      if (s.mode !== 'duel') s.score += points;
+      p.score += points; s.stats.roses++;
+      emit(s, 'rose', { x: s.rose.x, y: s.rose.y, player: p.i, heal, points });
+      s.rose = null;
+      break;
+    }
+    if (s.rose && s.rose.left <= 0) s.rose = null;
   }
+  if (s.mood <= 0 && s.fiesta <= 0) {
+    s.gateIn -= DT;
+    if (s.gateIn <= 0 && s.gates < C.maxRage) { s.gates++; s.gateIn = C.gateEvery; emit(s, 'gate', { n: s.gates }); }
+    s.throwIn -= DT;
+    const p = s.players.reduce((a, b) => (b.dull > a.dull ? b : a));
+    if (s.throwIn <= 0 && p.fly <= 0) {
+      const n = 1 + Math.min(4, Math.floor(s.throws / 3));
+      for (let k = 0; k < n; k++) {
+        const lead = C.tomatoFlight * (k === 0 ? 0.8 : range(s, 0, 1.2)), sp = k === 0 ? 14 : 75;
+        const m = ahead(p, lead, 1);
+        const x = clamp(p.x + m.x + range(s, -sp, sp), 20, s.w - 20);
+        const y = clamp(p.y + m.y + range(s, -sp, sp), 20, s.h - 20);
+        s.tomatoes.push({ x, y, fx: x < s.w / 2 ? -40 : s.w + 40, fy: y - 160, t: 0 });
+      }
+      emit(s, 'throw', { player: p.i, n });
+      s.throws++;
+      s.throwIn = Math.max(0.7, 2 - s.throws * 0.14);
+    }
+  } else { s.throwIn = 0; s.gateIn = 1.5; }
   for (let i = s.tomatoes.length - 1; i >= 0; i--) {
     const m = s.tomatoes[i];
     m.t += DT;
@@ -622,9 +772,19 @@ export function step(s, inputs = []) {
   s.t += DT; s.tick++;
   const dif = difficulty(s);
 
+  const sc = sceneOf(s).n;
+  if (sc > s.scene) {
+    s.scene = sc;
+    const star = CAST[sc];
+    if (star) s.due.push(star);
+    emit(s, 'scene', { n: sc, kind: star || null });
+    if (s.spawnIn < 1e6 && !s.bulls.some((b) => b.kind === 'sleeper')) spawnBull(s, 'sleeper');
+    s.spawnIn = Math.min(s.spawnIn, 0.3);
+  }
   s.spawnIn -= DT;
-  const active = s.bulls.filter((b) => b.state !== 'leave').length;
-  if (active < dif.count && s.spawnIn <= 0) { spawnBull(s); s.spawnIn = 1.1; }
+  const active = s.bulls.filter((b) => b.state !== 'leave' && b.kind !== 'sleeper').length;
+  // A new kind comes in at once, even if the arena is full.
+  if (active < dif.count + Math.min(s.gates, C.maxGates) + (s.due.length ? 1 : 0) && s.spawnIn <= 0) { spawnBull(s); s.spawnIn = 1.1; }
 
   for (const p of s.players) movePlayer(s, p, inputs[p.i]);
   brushPlayers(s);
