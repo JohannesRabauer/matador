@@ -94,7 +94,7 @@ dl { display: grid; grid-template-columns: auto auto; gap: 3px 18px; } dd { marg
   .btn.big { min-height: 54px; } .score { font-size: 2.4rem; } .result { gap: 7px; } .gallery { gap: 9px; } dl { font-size: .92rem; } .card { padding: 16px; gap: 11px; }
 }
 @media (max-height: 480px) and (orientation: landscape) {
-  body { font-size: 15px; }
+  body { font-size: 15px; } .hearts { gap: 1px; } .hearts svg { width: 18px; height: 18px; }
   .screen { padding-top: 8px; padding-bottom: 8px; }
   .copy { gap: 6px; } h1 svg { max-width: 330px; } .tagline { font-size: 1rem; max-width: none; } .copy h2 { margin: 0; } .foot { margin: 0; }
   .btn { min-height: 44px; } .btn.big { min-height: 48px; font-size: 1.2rem; }

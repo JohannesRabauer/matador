@@ -158,7 +158,7 @@ function handle(ev) {
       render.pop(ev.x, ev.y - 30, ev.planned ? `+${num(ev.points)}` : `+${num(ev.points)}`, 26 + Math.min(24, ev.points / 14), INK, 1.4);
       render.pop(ev.x, ev.y + 8, ev.planned ? `${t(ev.duet ? 'popDuet' : ev.lured ? 'popLure' : 'popHunt')} ×${ev.mult}` : t('popLucky'), 22, ev.planned ? '#a81624' : '#5d4c5c', 1.4);
       if (!learned) { if (ev.planned) say('hintCrash', {}, 5, 3.6); else if (ev.atPlayer && teach.seen.hintCrash) say('hintLucky', {}, 5, 4); }
-      if (ev.planned && ev.lured && !learned) { learned = true; save('learned', true); }
+      if (mode === 'solo' && ev.planned && ev.lured && !learned) { learned = true; save('learned', true); }
       break;
     }
     case 'chain': audio.sfx.chain(ev.n); render.pop(game.w / 2, game.h * 0.3, t('popChain', { n: ev.n }), 32, INK, 1.4); render.cheer(1); break;
@@ -273,7 +273,7 @@ function fillReady() {
   $('readyTitle').textContent = t(m + 'Title');
   $('readyRules').replaceChildren(...[1, 2, 3].map((i) => { const li = document.createElement('li'); li.textContent = t(`${m}Rule${i}`); return li; }));
   const touch = t(innerHeight > innerWidth ? 'zoneTouchP' : 'zoneTouchL'), keys = t('zoneKeys');
-  $('readyKeys').textContent = coarse.matches ? touch : keys;
+  $('readyKeys').textContent = coarse.matches ? touch : navigator.maxTouchPoints ? `${keys}. ${touch}.` : keys + '.';
 }
 function drawMatadorIcon(id, who) {
   const c = $(id).getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 120, 120); c.translate(66, 60); c.scale(2.7, 2.7); drawMatador(c, { who, red: 60, face: 0 });
