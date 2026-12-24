@@ -1,0 +1,13 @@
+{
+  "name": "matador",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A slapstick dodging game in which red is wet paint and the bulls charge whoever wears the most.",
+  "scripts": {
+    "test": "node --test",
+    "start": "node bots/serve.js",
+    "tune": "node bots/tune.js"
+  },
+  "engines": { "node": ">=20" }
+}
