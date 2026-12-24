@@ -77,3 +77,6 @@ h3 { font: 900 21px/1.15 var(--gs-display); margin-top: 6px; } h3 small, .gs-tit
   .actions { bottom: -12px; margin-bottom: -12px; padding: 8px 4px 12px; } .result .actions { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; align-items: center; } .result figure { grid-row: 1; }
   #menu .gs-card, #two .gs-card { width: min(620px, 100%); } #menu .gs-card { grid-template-columns: 1fr 1fr; } #menu .gs-title, #menu .gs-tag, #menu .gs-foot, #menu #best { grid-column: 1 / -1; } #menu #play:first-of-type { grid-column: auto; } #menu .gs-btn.main { grid-column: 1 / -1; } #menu #fitBtn { grid-column: 1 / -1; } .facts { gap: 6px; } .result figure { align-self: start; position: sticky; top: 0; }
 }
+
+/* Missing in series.css: with nine games the card scrolls on phones and hides its close button. */
+.gs-dialog .gs-card > button.gs-btn { position: sticky; bottom: 0; z-index: 1; }
