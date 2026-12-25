@@ -4,6 +4,14 @@ A slapstick dodging game for one or two players on one device. **Red is wet pain
 
 Play it: https://johannesrabauer.github.io/matador/
 
+![Matador: a bull charges down its lane past a heap of crashed, paint-splashed bulls](docs/screenshots/play.webp)
+
+<p align="center">
+  <img src="docs/screenshots/menu.webp" height="200" alt="Start screen">
+  <img src="docs/screenshots/two-players.webp" height="200" alt="Two players on one device">
+  <img src="docs/screenshots/phone.webp" height="200" alt="On a phone, in German">
+</p>
+
 ## How to play
 
 - A **dashed line** means a bull is choosing you. When it turns into a **solid lane**, he will run exactly there. Step out of the lane, but stay inside the **dotted line**: only close passes move paint, and the closer, the more.
