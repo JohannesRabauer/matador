@@ -1,6 +1,7 @@
 {
   "name": "matador",
   "version": "1.0.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "description": "A slapstick dodging game in which red is wet paint and the bulls charge whoever wears the most.",

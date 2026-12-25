@@ -72,3 +72,7 @@ Ein Slapstick-Ausweichspiel für eine oder zwei Personen an einem Gerät. **Rot 
 **Steuerung:** Finger ziehen, Maus, WASD oder Pfeiltasten. Zu zweit: WASD und Pfeiltasten, oder jede Person zieht in ihrer Hälfte des Bildschirms. Esc oder P pausiert, R startet neu, M schaltet den Ton um.
 
 **Starten und testen:** `npm start` öffnet den Server auf http://localhost:4172/matador/, `npm test` prüft Regeln, Balance und Übersetzungen.
+
+## Licence / Lizenz
+
+[MIT](LICENSE) © 2026 Johannes Rabauer
