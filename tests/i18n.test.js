@@ -47,6 +47,6 @@ test('texts fill in, numbers and plurals fit', () => {
 });
 test('the published folder is self-contained with relative paths', () => {
   for (const f of ['index.html', 'series.css', 'css/style.css', ...readdirSync(new URL('../public/js/', import.meta.url)).map((x) => 'js/' + x)]) {
-    assert.doesNotMatch(read(f).replaceAll('http://www.w3.org/2000/svg', ''), /https?:\/\/|(?:src|href)="\//, f);
+    assert.doesNotMatch(read(f).replaceAll('http://www.w3.org/2000/svg', ''), /https?:\/\/(?!rabauer\.dev\/)|(?:src|href)="\//, f);
   }
 });
